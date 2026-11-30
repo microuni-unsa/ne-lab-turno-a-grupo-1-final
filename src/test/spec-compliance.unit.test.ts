@@ -6,6 +6,7 @@ import {
   TABLE_DEPENDENCIA,
   TABLE_PAIS,
   TABLE_PERSONAL,
+  TABLE_SEXO,
 } from "@/core";
 import {
   getTableOrdering,
@@ -30,6 +31,10 @@ describe("Cumplimiento normativo global SPEC §3–§15", () => {
     expect(getTableOrdering(TABLE_CARGO, "default")).toEqual([
       { column: "CarNom", ascending: true },
       { column: "CarCod", ascending: true },
+    ]);
+    expect(getTableOrdering(TABLE_SEXO, "default")).toEqual([
+      { column: "SexNom", ascending: true },
+      { column: "SexCod", ascending: true },
     ]);
     expect(getTableOrdering(TABLE_PERSONAL, "default")).toEqual([
       { column: "PerCod", ascending: true },

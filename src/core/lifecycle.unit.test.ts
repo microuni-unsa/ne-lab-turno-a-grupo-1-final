@@ -7,6 +7,7 @@ import {
   TABLE_DEPENDENCIA,
   TABLE_PAIS,
   TABLE_PERSONAL,
+  TABLE_SEXO,
 } from "@/core/constants";
 import { ERROR_CODES, isFieldFailure } from "@/core/errors";
 import {
@@ -226,6 +227,7 @@ describe("lifecycle.unit", () => {
         expect(getStateFieldName(TABLE_PAIS)).toBe("PaiEstReg");
         expect(getStateFieldName(TABLE_DEPENDENCIA)).toBe("DepEstReg");
         expect(getStateFieldName(TABLE_CARGO)).toBe("CarEstReg");
+        expect(getStateFieldName(TABLE_SEXO)).toBe("SexEstReg");
         expect(getStateFieldName(TABLE_PERSONAL)).toBe("PerEstReg");
       });
     });

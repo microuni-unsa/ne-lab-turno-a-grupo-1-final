@@ -16,6 +16,7 @@ import {
   TABLE_DEPENDENCIA,
   TABLE_PAIS,
   TABLE_PERSONAL,
+  TABLE_SEXO,
 } from "@/core/constants";
 import type { TableName } from "@/core/types";
 import { getSupabaseClient } from "@/data/client";
@@ -82,6 +83,9 @@ function normalizeTable(table: TableName | string): string {
     case "cargo":
     case TABLE_CARGO:
       return "cargo";
+    case "sexo":
+    case TABLE_SEXO:
+      return "sexo";
     case "personal":
     case TABLE_PERSONAL:
       return "personal";
@@ -600,7 +604,7 @@ export function advancedSearch<TRow = unknown>(
  * Activo-only (EstReg = 1), Nom ASC, Cod ASC tiebreak, Cod + Nom projection.
  */
 export function gsel<TRow = unknown>(
-  target: "pais" | "dependencia" | "cargo" | TableName | string,
+  target: "pais" | "dependencia" | "cargo" | "sexo" | TableName | string,
   client: SupabaseClient = getSupabaseClient(),
 ): ExecutableQuery<TRow> {
   const normTarget = normalizeTable(target);

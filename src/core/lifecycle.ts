@@ -13,6 +13,7 @@ import {
   TABLE_DEPENDENCIA,
   TABLE_PAIS,
   TABLE_PERSONAL,
+  TABLE_SEXO,
 } from "@/core/constants";
 import { ERROR_CODES, type FieldFailure } from "@/core/errors";
 import type { EstReg, TableName } from "@/core/types";
@@ -200,6 +201,8 @@ export function getStateFieldName(table: TableName): string {
       return "DepEstReg";
     case TABLE_CARGO:
       return "CarEstReg";
+    case TABLE_SEXO:
+      return "SexEstReg";
     case TABLE_PERSONAL:
       return "PerEstReg";
     default:
