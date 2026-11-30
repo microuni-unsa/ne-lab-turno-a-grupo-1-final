@@ -68,9 +68,12 @@ export interface AdvancedFilterDraft {
   readonly dniText: string;
   readonly fecNacFrom: string;
   readonly fecNacTo: string;
+  readonly fecIngFrom: string;
+  readonly fecIngTo: string;
   readonly paiCod: number | undefined;
   readonly depCod: number | undefined;
   readonly carCod: number | undefined;
+  readonly sexCod: number | undefined;
 }
 
 export const EMPTY_ADVANCED_FILTER_DRAFT: AdvancedFilterDraft = {
@@ -80,9 +83,12 @@ export const EMPTY_ADVANCED_FILTER_DRAFT: AdvancedFilterDraft = {
   dniText: "",
   fecNacFrom: "",
   fecNacTo: "",
+  fecIngFrom: "",
+  fecIngTo: "",
   paiCod: undefined,
   depCod: undefined,
   carCod: undefined,
+  sexCod: undefined,
 };
 
 function isEstReg(value: unknown): value is EstReg {
@@ -156,6 +162,11 @@ export function sanitizeAdvancedFilters(
   const paiCod = parsePositiveCodeFilter(filters.PaiCod ?? filters.PerPaiCod);
   const depCod = parsePositiveCodeFilter(filters.DepCod ?? filters.PerDepCod);
   const carCod = parsePositiveCodeFilter(filters.CarCod ?? filters.PerCarCod);
+  const sexCod = parsePositiveCodeFilter(filters.SexCod ?? filters.PerSexCod);
+  const fecIngFrom = parseOptionalText(
+    filters.FecIngFrom ?? filters.PerFecIngFrom,
+  );
+  const fecIngTo = parseOptionalText(filters.FecIngTo ?? filters.PerFecIngTo);
 
   return {
     ...(cod !== undefined ? { Cod: cod } : {}),
@@ -164,9 +175,12 @@ export function sanitizeAdvancedFilters(
     ...(dni !== undefined ? { DNI: dni } : {}),
     ...(fecFrom !== undefined ? { FecNacFrom: fecFrom } : {}),
     ...(fecTo !== undefined ? { FecNacTo: fecTo } : {}),
+    ...(fecIngFrom !== undefined ? { FecIngFrom: fecIngFrom } : {}),
+    ...(fecIngTo !== undefined ? { FecIngTo: fecIngTo } : {}),
     ...(paiCod !== undefined ? { PaiCod: paiCod } : {}),
     ...(depCod !== undefined ? { DepCod: depCod } : {}),
     ...(carCod !== undefined ? { CarCod: carCod } : {}),
+    ...(sexCod !== undefined ? { SexCod: sexCod } : {}),
   };
 }
 
@@ -180,9 +194,12 @@ export function draftToAdvancedFilters(
     DNI: draft.dniText,
     FecNacFrom: draft.fecNacFrom,
     FecNacTo: draft.fecNacTo,
+    FecIngFrom: draft.fecIngFrom,
+    FecIngTo: draft.fecIngTo,
     PaiCod: draft.paiCod,
     DepCod: draft.depCod,
     CarCod: draft.carCod,
+    SexCod: draft.sexCod,
   });
 }
 
@@ -200,9 +217,12 @@ export function advancedFiltersToDraft(
     dniText: parseOptionalText(sanitized.DNI) ?? "",
     fecNacFrom: parseOptionalText(sanitized.FecNacFrom) ?? "",
     fecNacTo: parseOptionalText(sanitized.FecNacTo) ?? "",
+    fecIngFrom: parseOptionalText(sanitized.FecIngFrom) ?? "",
+    fecIngTo: parseOptionalText(sanitized.FecIngTo) ?? "",
     paiCod: parsePositiveCodeFilter(sanitized.PaiCod),
     depCod: parsePositiveCodeFilter(sanitized.DepCod),
     carCod: parsePositiveCodeFilter(sanitized.CarCod),
+    sexCod: parsePositiveCodeFilter(sanitized.SexCod),
   };
 }
 

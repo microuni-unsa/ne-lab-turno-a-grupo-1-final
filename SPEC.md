@@ -9,7 +9,7 @@
 ## 1. Sources & precedence
 
 1. Lab guide §4 (maintenance functions, `A/I/*` lifecycle, default ordering, FK selection flow, optionals).
-2. Module assignment: `Maestro de Personal` + `Países` + `Dependencia` + `Cargos`.
+2. Module assignment: `Maestro de Personal` + `Países` + `Dependencia` + `Cargos` + `Sexo`.
 3. DB-course conventions (same instructor): everything domain-meaningful lives in tables
    (incl. `ESTREG`), short numeric codes as PKs, RESTRICT referential behavior.
 4. This spec. On conflict between 1–3, this spec wins and calls it out explicitly.
@@ -29,23 +29,25 @@
 
 | ID                          | Value                                           | Used by             |
 | --------------------------- | ----------------------------------------------- | ------------------- |
-| `DNI_LEN`                   | 8 digits, `^[0-9]{8}$`                          | §5.4 validation     |
+| `DNI_LEN`                   | 8 digits, `^[0-9]{8}$`                          | §5.3 validation     |
 | `MIN_NAME`                  | trimmed length ≥ 2                              | §5 all `Nom` fields |
 | `MAX_NAME`                  | 100 chars                                       | §5 all `Nom` fields |
-| `MIN_AGE`                   | 18 years (`PerFecNac ≤ today − 18y`)            | §5.4 validation     |
+| `MIN_AGE`                   | 18 years (`PerFecNac ≤ today − 18y`)            | §5.3, §5.5 validation |
+| `MAX_EMAIL`                 | 120 chars                                       | §5.5 validation     |
 | `EST_A` / `EST_I` / `EST_X` | 1 / 2 / 3 (FK ids; logical symbols `A`/`I`/`*`) | §4, §6, DDL         |
 
 ## 4. Data model (logical)
 
 ### 4.1 Tables
 
-| Table         | Code PK               | Attributes                      | FKs                                                                                      |
-| ------------- | --------------------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
-| `ESTREG`      | `EstRegCod` SMALLINT  | `EstRegNom`, `EstRegSim`        | — (root lookup)                                                                          |
-| `PAIS`        | `PaiCod` SMALLINT > 0 | `PaiNom`                        | `PaiEstReg → ESTREG`                                                                     |
-| `DEPENDENCIA` | `DepCod` SMALLINT > 0 | `DepNom`                        | `DepEstReg → ESTREG`                                                                     |
-| `CARGO`       | `CarCod` SMALLINT > 0 | `CarNom`                        | `CarEstReg → ESTREG`                                                                     |
-| `PERSONAL`    | `PerCod` INTEGER > 0  | `PerNom`, `PerDNI`, `PerFecNac` | `PerPaiCod → PAIS`, `PerDepCod → DEPENDENCIA`, `PerCarCod → CARGO`, `PerEstReg → ESTREG` |
+| Table         | Code PK               | Attributes                                             | FKs                                                                                                                              |
+| ------------- | --------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `ESTREG`      | `EstRegCod` SMALLINT  | `EstRegNom`, `EstRegSim`                               | — (root lookup)                                                                                                                  |
+| `PAIS`        | `PaiCod` SMALLINT > 0 | `PaiNom`                                               | `PaiEstReg → ESTREG`                                                                                                             |
+| `DEPENDENCIA` | `DepCod` SMALLINT > 0 | `DepNom`                                               | `DepEstReg → ESTREG`                                                                                                             |
+| `CARGO`       | `CarCod` SMALLINT > 0 | `CarNom`                                               | `CarEstReg → ESTREG`                                                                                                             |
+| `SEXO`        | `SexCod` SMALLINT > 0 | `SexNom`                                               | `SexEstReg → ESTREG`                                                                                                             |
+| `PERSONAL`    | `PerCod` INTEGER > 0  | `PerNom`, `PerDNI`, `PerFecNac`, `PerEmail`, `PerTel`, `PerFecIng` | `PerPaiCod → PAIS`, `PerDepCod → DEPENDENCIA`, `PerCarCod → CARGO`, `PerSexCod → SEXO`, `PerEstReg → ESTREG` |
 
 Every data table additionally carries DB-managed `created_at`, `updated_at` (§10). No other columns exist.
 
@@ -69,7 +71,7 @@ App logic branches on `EstRegCod`; `EstRegSim` is the lab-guide symbol for displ
 
 ## 5. Field rules
 
-### 5.1 `PAIS` / `DEPENDENCIA` / `CARGO` (identical shape)
+### 5.1 `PAIS` / `DEPENDENCIA` / `CARGO` / `SEXO` (identical shape)
 
 | Field    | Type         | Required | Rules                                                                                                    |
 | -------- | ------------ | -------- | -------------------------------------------------------------------------------------------------------- |
@@ -97,10 +99,20 @@ Initial rows: `Sistemas`, `Contabilidad`, `Almacen` (exact lab spellings), all `
 | `PerPaiCod` | `PAIS.PaiCod`        | yes      | must reference an existing row whose `EstReg = EST_A` **at Guardar time** (`E-REF-STATE` otherwise) |
 | `PerDepCod` | `DEPENDENCIA.DepCod` | yes      | same as above                                                                                       |
 | `PerCarCod` | `CARGO.CarCod`       | yes      | same as above                                                                                       |
+| `PerSexCod` | `SEXO.SexCod`        | yes      | same as above                                                                                       |
 | `PerEstReg` | FK → ESTREG          | yes      | same lifecycle rules as §5.1                                                                        |
 
 - R6: FK values are bound exclusively via the selection flow (§9); free-typing a code is not a valid input path (there is no validation path for it — fail fast with `E-REF` if a code has no matching row).
 - R7: A `PERSONAL` row keeps its stored FK codes even if the referenced row is later inactivated. Only new/edited Guardar requires Activo targets.
+
+
+### 5.5 `PERSONAL` contact & hire fields
+
+| Field      | Type         | Required | Rules                                                                                                   |
+| ---------- | ------------ | -------- | ------------------------------------------------------------------------------------------------------- |
+| `PerEmail` | VARCHAR(120) | yes      | trimmed; single `@`, non-blank local/domain, dotted domain; length ≤ `MAX_EMAIL` (`E-FORMAT`/`E-RANGE`) |
+| `PerTel`   | CHAR(9)      | yes      | exactly 9 ASCII digits starting with `9` (móvil Perú, `^9[0-9]{8}$`; `E-FORMAT` otherwise)               |
+| `PerFecIng`| DATE         | yes      | valid date within [`PerFecNac` + `MIN_AGE` years, today] (`E-FORMAT`/`E-RANGE` otherwise)                |
 
 ## 6. Record-state lifecycle
 
@@ -179,9 +191,9 @@ Exactly one pending operation at a time. Starting a second while one is pending 
 - Pre: **no pending operation** — invoking Salir with pending state returns `E-PENDING` (explicit Guardar/Cancelar required; no implicit commit or discard).
 - Effect: ends the maintenance session; zero writes.
 
-## 9. FK selection flow (generic rule G-SEL; inherited by all three Personal FKs)
+## 9. FK selection flow (generic rule G-SEL; inherited by all four Personal FKs)
 
-Applies identically to `PerPaiCod → PAIS`, `PerDepCod → DEPENDENCIA`, `PerCarCod → CARGO`. Stated once; per-field rows below only name the target.
+Applies identically to `PerPaiCod → PAIS`, `PerDepCod → DEPENDENCIA`, `PerCarCod → CARGO`, `PerSexCod → SEXO`. Stated once; per-field rows below only name the target.
 
 1. **Trigger**: the pending Personal operation (Adición or Modificación) requests a value for the FK field.
 2. **Query**: `SELECT Cod, Nom FROM <target> WHERE EstReg = EST_A ORDER BY Nom ASC, Cod ASC` — Activo-only, alphabetical, code tiebreak. Deterministic; empty result is valid.
@@ -194,10 +206,11 @@ Applies identically to `PerPaiCod → PAIS`, `PerDepCod → DEPENDENCIA`, `PerCa
 | `PerPaiCod` | `PAIS`        | `Nom ASC, Cod ASC`, Activo-only |
 | `PerDepCod` | `DEPENDENCIA` | `Nom ASC, Cod ASC`, Activo-only |
 | `PerCarCod` | `CARGO`       | `Nom ASC, Cod ASC`, Activo-only |
+| `PerSexCod` | `SEXO`        | `Nom ASC, Cod ASC`, Activo-only |
 
 ## 10. Audit traceability
 
-- R15: `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`, `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()` on all four data tables (not on `ESTREG`).
+- R15: `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`, `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()` on all five data tables (not on `ESTREG`).
 - R16: DB-owned: `created_at` set on insert and immutable thereafter (trigger restores `OLD.created_at` on update); `updated_at` refreshed by trigger on every update.
 - R17: App treats both as read-only: never sends them on insert/update; must not include them in any write path. No `created_by`/`updated_by` — there is no identity source (no auth in scope).
 
@@ -210,6 +223,7 @@ Applies identically to `PerPaiCod → PAIS`, `PerDepCod → DEPENDENCIA`, `PerCa
 | `PAIS`        | `Nom ASC, Cod ASC` | `Cod ASC`                                 |
 | `DEPENDENCIA` | `Nom ASC, Cod ASC` | `Cod ASC`                                 |
 | `CARGO`       | `Nom ASC, Cod ASC` | `Cod ASC`                                 |
+| `SEXO`        | `Nom ASC, Cod ASC` | `Cod ASC`                                 |
 | `PERSONAL`    | `Cod ASC`          | `Nom ASC, Cod ASC`                        |
 
 - R18: Every list query carries an explicit `ORDER BY` (never reliance on physical order). The active ordering key is exposed alongside results (presentation decides how).
@@ -218,7 +232,7 @@ Applies identically to `PerPaiCod → PAIS`, `PerDepCod → DEPENDENCIA`, `PerCa
 ### 11.2 Simple search (mandatory per table)
 
 - Single input string; case-insensitive, accent-sensitive `contains` match.
-- `PAIS`/`DEPENDENCIA`/`CARGO`: matches `Nom`. `PERSONAL`: matches `PerNom` **or** `PerDNI` (substring), plus exact-code match if the input parses as a positive integer.
+- `PAIS`/`DEPENDENCIA`/`CARGO`/`SEXO`: matches `Nom`. `PERSONAL`: matches `PerNom`, `PerDNI`, `PerEmail` **or** `PerTel` (substring), plus exact-code match if the input parses as a positive integer.
 - Keeps the active ordering (§11.1). Empty input = unfiltered list. All states searchable; state shown per row.
 
 ### 11.3 Advanced search (mandatory per table; AND-combined; all criteria optional, ignored when empty)
@@ -228,7 +242,8 @@ Applies identically to `PerPaiCod → PAIS`, `PerDepCod → DEPENDENCIA`, `PerCa
 | `PAIS`        | `Cod` exact · `Nom` contains (ci) · `EstReg` set ⊆ {A,I,*} (default all)                                                                                                                                     |
 | `DEPENDENCIA` | `Cod` exact · `Nom` contains (ci) · `EstReg` set (default all)                                                                                                                                               |
 | `CARGO`       | `Cod` exact · `Nom` contains (ci) · `EstReg` set (default all)                                                                                                                                               |
-| `PERSONAL`    | `Cod` exact · `Nom` contains (ci) · `DNI` exact or prefix · `FecNac` range (`from ≤ x ≤ to`, either bound optional) · `PaiCod` equality · `DepCod` equality · `CarCod` equality · `EstReg` set (default all) |
+| `SEXO`        | `Cod` exact · `Nom` contains (ci) · `EstReg` set (default all)                                                                                                                                               |
+| `PERSONAL`    | `Cod` exact · `Nom` contains (ci) · `DNI` exact or prefix · `FecNac` range (`from ≤ x ≤ to`, either bound optional) · `FecIng` range (`from ≤ x ≤ to`, either bound optional) · `PaiCod` equality · `DepCod` equality · `CarCod` equality · `SexCod` equality · `EstReg` set (default all) |
 
 - R20: Unknown/empty criteria never error — they are ignored. A filter combination matching zero rows returns an empty list (valid, not an error).
 - R21: Filtered results keep the active ordering and remain valid selection targets for Modificación/Eliminación/Inactivar/Reactivar.
@@ -252,10 +267,10 @@ Applies identically to `PerPaiCod → PAIS`, `PerDepCod → DEPENDENCIA`, `PerCa
 ## 13. Integrity invariants (must hold after every Guardar; testable in SQL)
 
 1. Every `EstReg` value exists in `ESTREG` (FK).
-2. Every Personal FK triple references existing rows (FKs).
+2. Every Personal FK (×4) references an existing row (FKs).
 3. No duplicate codes / reference names (ci) / DNIs.
-4. All Personal birthdates satisfy `MIN_AGE`.
-5. No `PERSONAL` with `EstReg ∈ {A,I}` references a `PAIS`/`DEPENDENCIA`/`CARGO` row that was Eliminated **after** R11 was enforced (i.e., live references imply the target was never Eliminated while referenced — verify via transition history in review, not in SQL).
+4. All Personal birthdates satisfy `MIN_AGE`; all hire dates lie within [`PerFecNac` + `MIN_AGE` years, today].
+5. No `PERSONAL` with `EstReg ∈ {A,I}` references a `PAIS`/`DEPENDENCIA`/`CARGO`/`SEXO` row that was Eliminated **after** R11 was enforced (i.e., live references imply the target was never Eliminated while referenced — verify via transition history in review, not in SQL).
 6. `created_at ≤ updated_at` on every row; `created_at` immutable.
 
 ## 14. Out of scope (explicit non-goals)
@@ -269,10 +284,10 @@ Applies identically to `PerPaiCod → PAIS`, `PerDepCod → DEPENDENCIA`, `PerCa
 
 ## 15. Acceptance criteria
 
-- [ ] All four tables implement all 9 operations per §8 with §6.1 transitions enforced.
+- [ ] All five tables implement all 9 operations per §8 with §6.1 transitions enforced.
 - [ ] Adición forces `A`; codes immutable; validations of §5 enforced at Guardar with §12 codes.
 - [ ] Eliminar blocked per R11 with `E-REF-BLOCKED`; Inactivar allowed on referenced rows.
-- [ ] Selection flow follows G-SEL exactly for all three FKs (Activo-only, alphabetical, select-binds / cancel-keeps).
+- [ ] Selection flow follows G-SEL exactly for all four FKs (Activo-only, alphabetical, select-binds / cancel-keeps).
 - [ ] List queries carry §11.1 default ordering with toggle; search per §11.2 + §11.3.
 - [ ] Audit columns DB-managed per §10; invariants §13 hold.
 - [ ] DDL appendix + seeds apply cleanly to a fresh Supabase project; app runs against it over network (demo condition).

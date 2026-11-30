@@ -14,6 +14,7 @@ import {
   asDepCod,
   asPaiCod,
   asPerCod,
+  asSexCod,
   type CargoRow,
   createFailure,
   type DependenciaRow,
@@ -26,6 +27,7 @@ import {
   type PaisRow,
   type PendingOp,
   type PersonalRow,
+  type SexoRow,
 } from "@/core";
 import type { AdvancedSearchFilters, OrderingSpec } from "@/data";
 import {
@@ -110,6 +112,22 @@ function createSampleCatalogs() {
       updated_at: "2026-01-01T00:00:00Z",
     },
   ];
+  const sexo: SexoRow[] = [
+    {
+      SexCod: asSexCod(1),
+      SexNom: "Masculino",
+      SexEstReg: EST_A,
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    },
+    {
+      SexCod: asSexCod(2),
+      SexNom: "Femenino",
+      SexEstReg: EST_A,
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    },
+  ];
   const catalogRepos: PersonalCatalogRepos = {
     pai: createCatalogRepo(
       pais,
@@ -135,8 +153,16 @@ function createSampleCatalogs() {
       "CarCod",
       "CarNom",
     ),
+    sex: createCatalogRepo(
+      sexo,
+      (r) => r.SexCod,
+      (r) => r.SexNom,
+      (r) => r.SexEstReg,
+      "SexCod",
+      "SexNom",
+    ),
   };
-  return { pais, dependencia, cargo, catalogRepos };
+  return { pais, dependencia, cargo, sexo, catalogRepos };
 }
 
 function createMemoryPersonalRepo(
@@ -168,6 +194,7 @@ function createMemoryPersonalRepo(
     pai: number | undefined,
     dep: number | undefined,
     car: number | undefined,
+    sex: number | undefined,
   ) => {
     const p = catalogs.pais.find((r) => r.PaiCod === pai);
     if (!p) return createFailure(ERROR_CODES.REF, "PerPaiCod");
@@ -181,6 +208,10 @@ function createMemoryPersonalRepo(
     if (!c) return createFailure(ERROR_CODES.REF, "PerCarCod");
     if (c.CarEstReg !== EST_A)
       return createFailure(ERROR_CODES.REF_STATE, "PerCarCod");
+    const s = catalogs.sexo.find((r) => r.SexCod === sex);
+    if (!s) return createFailure(ERROR_CODES.REF, "PerSexCod");
+    if (s.SexEstReg !== EST_A)
+      return createFailure(ERROR_CODES.REF_STATE, "PerSexCod");
     return null;
   };
 
@@ -195,6 +226,12 @@ function createMemoryPersonalRepo(
         const pai = Reflect.get(op.payload, "PerPaiCod") as number | undefined;
         const dep = Reflect.get(op.payload, "PerDepCod") as number | undefined;
         const car = Reflect.get(op.payload, "PerCarCod") as number | undefined;
+        const email = String(Reflect.get(op.payload, "PerEmail") ?? "").trim();
+        const tel = String(Reflect.get(op.payload, "PerTel") ?? "").trim();
+        const fecing = String(
+          Reflect.get(op.payload, "PerFecIng") ?? "",
+        ).trim();
+        const sex = Reflect.get(op.payload, "PerSexCod") as number | undefined;
 
         if (rows.some((r) => r.PerDNI === dni)) {
           return {
@@ -202,7 +239,7 @@ function createMemoryPersonalRepo(
             failures: [createFailure(ERROR_CODES.DUP, "PerDNI")],
           };
         }
-        const fkErr = checkFk(pai, dep, car);
+        const fkErr = checkFk(pai, dep, car, sex);
         if (fkErr) {
           return { ok: false, failures: [fkErr] };
         }
@@ -215,6 +252,10 @@ function createMemoryPersonalRepo(
           PerPaiCod: asPaiCod(pai ?? 0),
           PerDepCod: asDepCod(dep ?? 0),
           PerCarCod: asCarCod(car ?? 0),
+          PerEmail: email,
+          PerTel: tel,
+          PerFecIng: fecing,
+          PerSexCod: asSexCod(sex ?? 0),
           PerEstReg: EST_A,
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",
@@ -247,13 +288,23 @@ function createMemoryPersonalRepo(
         const pai = Reflect.get(op.payload, "PerPaiCod") as number | undefined;
         const dep = Reflect.get(op.payload, "PerDepCod") as number | undefined;
         const car = Reflect.get(op.payload, "PerCarCod") as number | undefined;
+        const email = String(
+          Reflect.get(op.payload, "PerEmail") ?? curr.PerEmail,
+        ).trim();
+        const tel = String(
+          Reflect.get(op.payload, "PerTel") ?? curr.PerTel,
+        ).trim();
+        const fecing = String(
+          Reflect.get(op.payload, "PerFecIng") ?? curr.PerFecIng,
+        ).trim();
+        const sex = Reflect.get(op.payload, "PerSexCod") as number | undefined;
         if (rows.some((r) => r.PerCod !== curr.PerCod && r.PerDNI === dni)) {
           return {
             ok: false,
             failures: [createFailure(ERROR_CODES.DUP, "PerDNI")],
           };
         }
-        const fkErr = checkFk(pai, dep, car);
+        const fkErr = checkFk(pai, dep, car, sex);
         if (fkErr) {
           return { ok: false, failures: [fkErr] };
         }
@@ -265,6 +316,10 @@ function createMemoryPersonalRepo(
           PerPaiCod: asPaiCod(pai ?? curr.PerPaiCod),
           PerDepCod: asDepCod(dep ?? curr.PerDepCod),
           PerCarCod: asCarCod(car ?? curr.PerCarCod),
+          PerEmail: email,
+          PerTel: tel,
+          PerFecIng: fecing,
+          PerSexCod: asSexCod(sex ?? curr.PerSexCod),
           updated_at: "2026-05-15T12:00:00Z",
         };
         rows[idx] = updated;
@@ -438,6 +493,10 @@ describe("PersonalMaintenancePage (Fase 9 unit UI)", () => {
           PerPaiCod: asPaiCod(1),
           PerDepCod: asDepCod(1),
           PerCarCod: asCarCod(1),
+          PerEmail: "juan.perez@example.pe",
+          PerTel: "911111111",
+          PerFecIng: "2015-04-01",
+          PerSexCod: asSexCod(1),
           PerEstReg: EST_A,
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",
@@ -466,6 +525,8 @@ describe("PersonalMaintenancePage (Fase 9 unit UI)", () => {
       expect(alertText).toContain("[E-FORMAT] DNI");
       expect(alertText).toContain("[E-RANGE] Fecha de Nacimiento");
       expect(alertText).toContain("[E-REQUIRED] País");
+      expect(alertText).toContain("[E-REQUIRED] Correo electrónico");
+      expect(alertText).toContain("[E-REQUIRED] Sexo");
     });
 
     expect(guardarSpy).not.toHaveBeenCalled();
@@ -483,6 +544,10 @@ describe("PersonalMaintenancePage (Fase 9 unit UI)", () => {
     await pickGselOption("PerPaiCod", 1);
     await pickGselOption("PerDepCod", 1);
     await pickGselOption("PerCarCod", 1);
+    await setIonFieldValue("PerEmail", "juan.perez2@example.pe");
+    await setIonFieldValue("PerTel", "944444444");
+    await pickCalendarDate("PerFecIng", "2021", "5", "15");
+    await pickGselOption("PerSexCod", 1);
 
     // Toolbar Salir blocks while pending with [E-PENDING]
     fireEvent.click(screen.getByTestId("toolbar-salir"));
@@ -513,6 +578,10 @@ describe("PersonalMaintenancePage (Fase 9 unit UI)", () => {
           PerPaiCod: asPaiCod(3), // Colombia (EST_I)
           PerDepCod: asDepCod(1),
           PerCarCod: asCarCod(1),
+          PerEmail: "maria.gomez@example.pe",
+          PerTel: "922222222",
+          PerFecIng: "2012-08-10",
+          PerSexCod: asSexCod(2),
           PerEstReg: EST_I,
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",
@@ -644,6 +713,10 @@ describe("PersonalMaintenancePage (Fase 9 unit UI)", () => {
           PerPaiCod: asPaiCod(1),
           PerDepCod: asDepCod(1),
           PerCarCod: asCarCod(1),
+          PerEmail: "juan.perez@example.pe",
+          PerTel: "911111111",
+          PerFecIng: "2015-04-01",
+          PerSexCod: asSexCod(1),
           PerEstReg: EST_A,
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",
@@ -656,6 +729,10 @@ describe("PersonalMaintenancePage (Fase 9 unit UI)", () => {
           PerPaiCod: asPaiCod(2),
           PerDepCod: asDepCod(1),
           PerCarCod: asCarCod(1),
+          PerEmail: "elena.paz@example.pe",
+          PerTel: "933333333",
+          PerFecIng: "2014-02-20",
+          PerSexCod: asSexCod(2),
           PerEstReg: EST_A,
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",

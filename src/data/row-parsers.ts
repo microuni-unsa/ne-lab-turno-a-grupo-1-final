@@ -10,11 +10,13 @@ import {
   asDepCod,
   asPaiCod,
   asPerCod,
+  asSexCod,
   type CargoRow,
   type DependenciaRow,
   type EstReg,
   type PaisRow,
   type PersonalRow,
+  type SexoRow,
 } from "@/core/types";
 
 export function isPlainRecord(
@@ -174,6 +176,24 @@ export function parseCargoRow(raw: unknown): CargoRow | null {
   };
 }
 
+export function parseSexoRow(raw: unknown): SexoRow | null {
+  const fields = parseReferenceFields(
+    raw,
+    "SexCod",
+    "SexNom",
+    "SexEstReg",
+    asSexCod,
+  );
+  if (!fields) return null;
+  return {
+    SexCod: fields.code,
+    SexNom: fields.nom,
+    SexEstReg: fields.estReg,
+    created_at: fields.created_at,
+    updated_at: fields.updated_at,
+  };
+}
+
 export function parsePersonalRow(raw: unknown): PersonalRow | null {
   if (!isPlainRecord(raw)) {
     return null;
@@ -185,6 +205,10 @@ export function parsePersonalRow(raw: unknown): PersonalRow | null {
   const perPaiCod = readOptionalCodeField(raw, "PerPaiCod");
   const perDepCod = readOptionalCodeField(raw, "PerDepCod");
   const perCarCod = readOptionalCodeField(raw, "PerCarCod");
+  const perEmail = readOptionalStringField(raw, "PerEmail");
+  const perTel = readOptionalStringField(raw, "PerTel");
+  const perFecIng = readOptionalStringField(raw, "PerFecIng");
+  const perSexCod = readOptionalCodeField(raw, "PerSexCod");
   const perEstReg = parseEstReg(
     Object.getOwnPropertyDescriptor(raw, "PerEstReg")?.value,
   );
@@ -199,6 +223,10 @@ export function parsePersonalRow(raw: unknown): PersonalRow | null {
     perPaiCod === undefined ||
     perDepCod === undefined ||
     perCarCod === undefined ||
+    perEmail === undefined ||
+    perTel === undefined ||
+    perFecIng === undefined ||
+    perSexCod === undefined ||
     perEstReg === null ||
     createdAt === null ||
     updatedAt === null
@@ -214,6 +242,10 @@ export function parsePersonalRow(raw: unknown): PersonalRow | null {
     PerPaiCod: asPaiCod(perPaiCod),
     PerDepCod: asDepCod(perDepCod),
     PerCarCod: asCarCod(perCarCod),
+    PerEmail: perEmail,
+    PerTel: perTel,
+    PerFecIng: perFecIng,
+    PerSexCod: asSexCod(perSexCod),
     PerEstReg: perEstReg,
     created_at: createdAt,
     updated_at: updatedAt,

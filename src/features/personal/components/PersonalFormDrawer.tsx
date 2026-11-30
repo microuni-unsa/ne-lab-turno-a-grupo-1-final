@@ -73,6 +73,10 @@ function buildInitialPersonalValues(
     PerPaiCod: toOptionalCode(merged.PerPaiCod),
     PerDepCod: toOptionalCode(merged.PerDepCod),
     PerCarCod: toOptionalCode(merged.PerCarCod),
+    PerEmail: toOptionalString(merged.PerEmail) ?? "",
+    PerTel: toOptionalString(merged.PerTel) ?? "",
+    PerFecIng: toOptionalString(merged.PerFecIng) ?? "",
+    PerSexCod: toOptionalCode(merged.PerSexCod),
   };
 }
 

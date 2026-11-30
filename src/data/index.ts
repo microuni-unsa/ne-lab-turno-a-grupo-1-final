@@ -51,5 +51,6 @@ export {
   PaisRepo,
   PersonalRepo,
   ReferenceRepo,
+  SexoRepo,
   verifySupervisorCode,
 } from "@/data/repositories";

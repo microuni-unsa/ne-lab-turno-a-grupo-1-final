@@ -42,6 +42,10 @@ test.describe("G-SEL Selector Alfabético Activo-Only (/personal)", () => {
           PerPaiCod: 3, // Colombia (EstReg = I) para verificar R7
           PerDepCod: 1,
           PerCarCod: 1,
+          PerEmail: "carlos.ruiz@example.pe",
+          PerTel: "944444444",
+          PerFecIng: "2014-09-01",
+          PerSexCod: 1,
           PerEstReg: 1,
           created_at: "2026-01-01T00:00:00.000Z",
           updated_at: "2026-01-01T00:00:00.000Z",

@@ -9,6 +9,7 @@ import {
   cargoConfig,
   dependenciaConfig,
   paisConfig,
+  sexoConfig,
 } from "@/features/reference/reference-config";
 import { HomePage } from "@/features/shell/HomePage";
 import { IonicFeedbackProvider } from "@/lib/feedback";
@@ -46,6 +47,10 @@ function OriginalAppRoutes() {
       <Route
         path="/cargo"
         element={<ReferenceMaintenancePage config={cargoConfig} />}
+      />
+      <Route
+        path="/sexo"
+        element={<ReferenceMaintenancePage config={sexoConfig} />}
       />
       <Route path="/personal" element={<PersonalMaintenancePage />} />
       <Route path="*" element={<Navigate to="/" replace />} />

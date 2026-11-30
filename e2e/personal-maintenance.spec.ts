@@ -135,6 +135,8 @@ test.describe("Fase 9: Mantenimiento completo PERSONAL (§5.3–§11.3)", () => 
       "[E-FORMAT] DNI",
       "[E-RANGE] Fecha de Nacimiento",
       "[E-REQUIRED] País",
+      "[E-REQUIRED] Correo electrónico",
+      "[E-REQUIRED] Sexo",
     ]);
 
     // Draft retained cleanly
@@ -153,6 +155,10 @@ test.describe("Fase 9: Mantenimiento completo PERSONAL (§5.3–§11.3)", () => 
     await pickGselOption(page, "PerPaiCod", 1, "Per");
     await pickGselOption(page, "PerDepCod", 1);
     await pickGselOption(page, "PerCarCod", 1);
+    await page.locator('input[name="PerEmail"]').fill("juan.perez@example.pe");
+    await page.locator('input[name="PerTel"]').fill("911111111");
+    await pickCalendarDate(page, "PerFecIng", "2016", "3", "1");
+    await pickGselOption(page, "PerSexCod", 1);
 
     // Duplicate DNI -> [E-DUP]
     await nomInput.fill("Juan Pérez"); // R5 homonym
@@ -258,6 +264,10 @@ test.describe("Fase 9: Mantenimiento completo PERSONAL (§5.3–§11.3)", () => 
           PerPaiCod: 1,
           PerDepCod: 1,
           PerCarCod: 1,
+          PerEmail: "ana.rios@example.pe",
+          PerTel: "911111111",
+          PerFecIng: "2016-02-01",
+          PerSexCod: 1,
           PerEstReg: 1,
           created_at: ts,
           updated_at: ts,
@@ -270,6 +280,10 @@ test.describe("Fase 9: Mantenimiento completo PERSONAL (§5.3–§11.3)", () => 
           PerPaiCod: 2, // Referencia a País Inactivo #2 (R7)
           PerDepCod: 2,
           PerCarCod: 2,
+          PerEmail: "maria.gomez@example.pe",
+          PerTel: "922222222",
+          PerFecIng: "2012-05-10",
+          PerSexCod: 2,
           PerEstReg: 2,
           created_at: ts,
           updated_at: ts,
@@ -282,6 +296,10 @@ test.describe("Fase 9: Mantenimiento completo PERSONAL (§5.3–§11.3)", () => 
           PerPaiCod: 1,
           PerDepCod: 2,
           PerCarCod: 1,
+          PerEmail: "ana.rios.3@example.pe",
+          PerTel: "933333333",
+          PerFecIng: "2020-03-15",
+          PerSexCod: 1,
           PerEstReg: 1,
           created_at: ts,
           updated_at: ts,

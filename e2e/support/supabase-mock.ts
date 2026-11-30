@@ -24,6 +24,14 @@ export interface MockCargoRow {
   updated_at: string;
 }
 
+export interface MockSexoRow {
+  SexCod: number;
+  SexNom: string;
+  SexEstReg: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface MockPersonalRow {
   PerCod: number;
   PerNom: string;
@@ -32,6 +40,10 @@ export interface MockPersonalRow {
   PerPaiCod: number;
   PerDepCod: number;
   PerCarCod: number;
+  PerEmail: string;
+  PerTel: string;
+  PerFecIng: string;
+  PerSexCod: number;
   PerEstReg: number;
   created_at: string;
   updated_at: string;
@@ -41,6 +53,7 @@ export interface MockDatabaseSeed {
   pais?: MockPaisRow[];
   dependencia?: MockDependenciaRow[];
   cargo?: MockCargoRow[];
+  sexo?: MockSexoRow[];
   personal?: MockPersonalRow[];
 }
 
@@ -48,6 +61,7 @@ export interface MockDatabaseState {
   pais: MockPaisRow[];
   dependencia: MockDependenciaRow[];
   cargo: MockCargoRow[];
+  sexo: MockSexoRow[];
   personal: MockPersonalRow[];
   requests: Array<{ method: string; url: string; body?: unknown }>;
 }
@@ -153,6 +167,22 @@ export function createDefaultSeed(): Required<MockDatabaseSeed> {
         updated_at: TS,
       },
     ],
+    sexo: [
+      {
+        SexCod: 1,
+        SexNom: "Masculino",
+        SexEstReg: 1,
+        created_at: TS,
+        updated_at: TS,
+      },
+      {
+        SexCod: 2,
+        SexNom: "Femenino",
+        SexEstReg: 1,
+        created_at: TS,
+        updated_at: TS,
+      },
+    ],
     personal: [
       {
         PerCod: 1,
@@ -162,6 +192,10 @@ export function createDefaultSeed(): Required<MockDatabaseSeed> {
         PerPaiCod: 1,
         PerDepCod: 1,
         PerCarCod: 1,
+        PerEmail: "juan.perez@example.pe",
+        PerTel: "911111111",
+        PerFecIng: "2015-04-01",
+        PerSexCod: 1,
         PerEstReg: 1,
         created_at: TS,
         updated_at: TS,
@@ -174,6 +208,10 @@ export function createDefaultSeed(): Required<MockDatabaseSeed> {
         PerPaiCod: 2,
         PerDepCod: 2,
         PerCarCod: 2,
+        PerEmail: "maria.gomez@example.pe",
+        PerTel: "922222222",
+        PerFecIng: "2012-08-10",
+        PerSexCod: 2,
         PerEstReg: 2,
         created_at: TS,
         updated_at: TS,
@@ -186,6 +224,10 @@ export function createDefaultSeed(): Required<MockDatabaseSeed> {
         PerPaiCod: 1,
         PerDepCod: 1,
         PerCarCod: 2,
+        PerEmail: "luis.torres@example.pe",
+        PerTel: "933333333",
+        PerFecIng: "2011-03-15",
+        PerSexCod: 1,
         PerEstReg: 3,
         created_at: TS,
         updated_at: TS,
@@ -422,7 +464,7 @@ function projectColumns(
 async function handleTableRoute(
   route: Route,
   state: MockDatabaseState,
-  table: "pais" | "dependencia" | "cargo" | "personal",
+  table: "pais" | "dependencia" | "cargo" | "sexo" | "personal",
 ) {
   const request = route.request();
   const url = new URL(request.url());
@@ -693,10 +735,20 @@ function handlePersonalRpc(
   const pai = typeof body.p_pai === "number" ? body.p_pai : null;
   const dep = typeof body.p_dep === "number" ? body.p_dep : null;
   const car = typeof body.p_car === "number" ? body.p_car : null;
+  const email = typeof body.p_email === "string" ? body.p_email.trim() : null;
+  const tel = typeof body.p_tel === "string" ? body.p_tel.trim() : null;
+  const fecing =
+    typeof body.p_fecing === "string" ? body.p_fecing.trim() : null;
+  const sex = typeof body.p_sex === "number" ? body.p_sex : null;
   const est = typeof body.p_est === "number" ? body.p_est : null;
   const nowIso = new Date().toISOString();
 
-  const checkFk = (fkPai: number, fkDep: number, fkCar: number) => {
+  const checkFk = (
+    fkPai: number,
+    fkDep: number,
+    fkCar: number,
+    fkSex: number,
+  ) => {
     const pRow = state.pais.find((r) => r.PaiCod === fkPai);
     if (!pRow) return "E-REF: PerPaiCod missing";
     if (pRow.PaiEstReg !== 1) return "E-REF-STATE: PerPaiCod inactive";
@@ -706,6 +758,9 @@ function handlePersonalRpc(
     const cRow = state.cargo.find((r) => r.CarCod === fkCar);
     if (!cRow) return "E-REF: PerCarCod missing";
     if (cRow.CarEstReg !== 1) return "E-REF-STATE: PerCarCod inactive";
+    const sRow = state.sexo.find((r) => r.SexCod === fkSex);
+    if (!sRow) return "E-REF: PerSexCod missing";
+    if (sRow.SexEstReg !== 1) return "E-REF-STATE: PerSexCod inactive";
     return null;
   };
 
@@ -716,7 +771,11 @@ function handlePersonalRpc(
       !fecnac ||
       pai === null ||
       dep === null ||
-      car === null
+      car === null ||
+      !email ||
+      !tel ||
+      !fecing ||
+      sex === null
     ) {
       return rpcError(
         route,
@@ -756,6 +815,33 @@ function handlePersonalRpc(
         'violates check constraint "personal_PerDNI_check" ("PerDNI" ~ \'^[0-9]{8}$\')',
       );
     }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email ?? "")) {
+      return rpcError(
+        route,
+        400,
+        "23514",
+        'violates check constraint "personal_peremail_format" ("PerEmail" ~ email pattern)',
+      );
+    }
+    if (!/^9\d{8}$/.test(tel ?? "")) {
+      return rpcError(
+        route,
+        400,
+        "23514",
+        'violates check constraint "personal_pertel_format" ("PerTel" ~ \'^9[0-9]{8}$\')',
+      );
+    }
+    if (
+      (fecing ?? "") < (fecnac ?? "") ||
+      (fecing ?? "") > nowIso.slice(0, 10)
+    ) {
+      return rpcError(
+        route,
+        400,
+        "23514",
+        'violates check constraint "personal_perfecing_range" ("PerFecNac" <= "PerFecIng" <= CURRENT_DATE)',
+      );
+    }
     if (state.personal.some((r) => r.PerCod === assignedPerCod)) {
       return rpcError(
         route,
@@ -774,7 +860,7 @@ function handlePersonalRpc(
         `Key ("PerDNI")=(${dni}) already exists.`,
       );
     }
-    const fkErr = checkFk(pai, dep, car);
+    const fkErr = checkFk(pai, dep, car, sex);
     if (fkErr) {
       return rpcError(route, 400, "P0001", fkErr);
     }
@@ -786,6 +872,10 @@ function handlePersonalRpc(
       PerPaiCod: pai,
       PerDepCod: dep,
       PerCarCod: car,
+      PerEmail: email,
+      PerTel: tel,
+      PerFecIng: fecing,
+      PerSexCod: sex,
       PerEstReg: 1,
       created_at: nowIso,
       updated_at: nowIso,
@@ -822,7 +912,11 @@ function handlePersonalRpc(
       !fecnac ||
       pai === null ||
       dep === null ||
-      car === null
+      car === null ||
+      !email ||
+      !tel ||
+      !fecing ||
+      sex === null
     ) {
       return rpcError(
         route,
@@ -856,7 +950,7 @@ function handlePersonalRpc(
         `Key ("PerDNI")=(${dni}) already exists.`,
       );
     }
-    const fkErr = checkFk(pai, dep, car);
+    const fkErr = checkFk(pai, dep, car, sex);
     if (fkErr) {
       return rpcError(route, 400, "P0001", fkErr);
     }
@@ -868,7 +962,10 @@ function handlePersonalRpc(
       PerPaiCod: pai,
       PerDepCod: dep,
       PerCarCod: car,
-      updated_at: nowIso,
+      PerEmail: email,
+      PerTel: tel,
+      PerFecIng: fecing,
+      PerSexCod: sex,
     };
     state.personal[idx] = updated;
     return route.fulfill({
@@ -932,6 +1029,7 @@ export async function setupSupabaseMock(
       ? [...seedOverrides.dependencia]
       : defaults.dependencia,
     cargo: seedOverrides?.cargo ? [...seedOverrides.cargo] : defaults.cargo,
+    sexo: seedOverrides?.sexo ? [...seedOverrides.sexo] : defaults.sexo,
     personal: seedOverrides?.personal
       ? [...seedOverrides.personal]
       : defaults.personal,
@@ -953,6 +1051,10 @@ export async function setupSupabaseMock(
     }
     if (pathname.endsWith("/rest/v1/cargo")) {
       await handleTableRoute(route, state, "cargo");
+      return;
+    }
+    if (pathname.endsWith("/rest/v1/sexo")) {
+      await handleTableRoute(route, state, "sexo");
       return;
     }
     if (pathname.endsWith("/rest/v1/personal")) {
@@ -1050,6 +1152,36 @@ export async function setupSupabaseMock(
           updateEst: (r, est, nowIso) => ({
             ...r,
             CarEstReg: est,
+            updated_at: nowIso,
+          }),
+        });
+        return;
+      }
+      if (pathname.endsWith("/guardar_sexo")) {
+        await handleRefRpc(route, body, state, {
+          rows: state.sexo,
+          codeCol: "SexCod",
+          nomCol: "SexNom",
+          nomCiIndex: "sexo_nom_ci",
+          personalFkKey: "PerSexCod",
+          getCod: (r) => r.SexCod,
+          getNom: (r) => r.SexNom,
+          getEst: (r) => r.SexEstReg,
+          createRow: (cod, nom, nowIso) => ({
+            SexCod: cod,
+            SexNom: nom,
+            SexEstReg: 1,
+            created_at: nowIso,
+            updated_at: nowIso,
+          }),
+          updateNom: (r, nom, nowIso) => ({
+            ...r,
+            SexNom: nom,
+            updated_at: nowIso,
+          }),
+          updateEst: (r, est, nowIso) => ({
+            ...r,
+            SexEstReg: est,
             updated_at: nowIso,
           }),
         });

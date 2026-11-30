@@ -72,6 +72,36 @@ export function createPersonalListColumns(
       ),
     },
     {
+      id: "PerEmail",
+      header: "Correo",
+      width: "max-content",
+      renderCell: (row) => (
+        <span className="block truncate whitespace-nowrap text-xs text-foreground">
+          {row.PerEmail}
+        </span>
+      ),
+    },
+    {
+      id: "PerTel",
+      header: "Teléfono",
+      width: "max-content",
+      renderCell: (row) => (
+        <span className="block truncate whitespace-nowrap font-mono text-xs tabular-nums text-foreground">
+          {row.PerTel}
+        </span>
+      ),
+    },
+    {
+      id: "PerFecIng",
+      header: "Fec. Ingreso",
+      width: "max-content",
+      renderCell: (row) => (
+        <span className="block truncate whitespace-nowrap text-xs tabular-nums text-foreground">
+          {formatDisplayDate(row.PerFecIng)}
+        </span>
+      ),
+    },
+    {
       id: "PerPaiCod",
       header: "País",
       width: "max-content",
@@ -98,6 +128,16 @@ export function createPersonalListColumns(
       renderCell: (row) => (
         <span className="block truncate whitespace-nowrap text-xs text-foreground">
           {formatCatalogRef(row.PerCarCod, labels.car, "Cargo")}
+        </span>
+      ),
+    },
+    {
+      id: "PerSexCod",
+      header: "Sexo",
+      width: "max-content",
+      renderCell: (row) => (
+        <span className="block truncate whitespace-nowrap text-xs text-foreground">
+          {formatCatalogRef(row.PerSexCod, labels.sex, "Sexo")}
         </span>
       ),
     },

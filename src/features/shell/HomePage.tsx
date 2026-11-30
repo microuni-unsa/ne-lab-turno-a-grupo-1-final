@@ -11,6 +11,7 @@ import {
   Building2Icon,
   ChevronRightIcon,
   GlobeIcon,
+  HeartHandshakeIcon,
   UsersIcon,
 } from "lucide-react";
 import * as React from "react";
@@ -46,6 +47,13 @@ const CATALOG_MODULES: readonly ModuleRouteCard[] = [
     title: "Cargos",
     summary: "Catálogo de puestos laborales",
     icon: BriefcaseIcon,
+  },
+  {
+    id: "nav-sexo",
+    path: "/sexo",
+    title: "Sexos",
+    summary: "Catálogo de sexos",
+    icon: HeartHandshakeIcon,
   },
   {
     id: "nav-personal",

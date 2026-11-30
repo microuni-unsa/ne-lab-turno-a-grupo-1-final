@@ -140,12 +140,12 @@ Pagination adheres to SPEC §11 Decision:
 | --------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | `E-PENDING`     | Maintenance session collision     | Attempting `start()` or `salir()` while another operation is uncommitted (§8.1, §8.7)                 | `'session'`                                 |
 | `E-REQUIRED`    | Mandatory field missing           | Field omitted, `null`, `undefined`, or whitespace-only                                                | `'PaiNom'`, `'PerDNI'`, `'PerCod'`          |
-| `E-FORMAT`      | Value syntax invalid              | DNI not 8 digits; non-integer codes; non-canonical date formats                                       | `'PerDNI'`, `'PerFecNac'`, `'PaiCod'`       |
-| `E-RANGE`       | Boundary violated                 | Code $\le 0$; code exceeds smallint/integer limit; name $< 2$ or $> 100$ chars; age $< 18$            | `'PaiNom'`, `'PerFecNac'`, `'CarCod'`       |
-| `E-DUP`         | Unique constraint collision       | Primary key code, case-insensitive trimmed Name (`PaiNom`, `DepNom`, `CarNom`), or `PerDNI` collision | `'PaiNom'`, `'PerDNI'`, `'DepCod'`          |
-| `E-REF`         | Target FK non-existent            | Foreign key value (`PerPaiCod`, `PerDepCod`, `PerCarCod`) does not exist in target table              | `'PerPaiCod'`, `'PerDepCod'`, `'PerCarCod'` |
-| `E-REF-STATE`   | Target FK inactive/eliminated     | Target FK row exists but its state is Inactivo (`2`) or Eliminado (`3`)                               | `'PerPaiCod'`, `'PerDepCod'`, `'PerCarCod'` |
-| `E-REF-BLOCKED` | Referential block on delete (R11) | Attempting Eliminación of reference row currently referenced by Personal with `EstReg IN (1, 2)`      | `'PaiCod'`, `'DepCod'`, `'CarCod'`          |
+| `E-FORMAT`      | Value syntax invalid              | DNI not 8 digits; non-integer codes; non-canonical date formats; malformed email/phone                | `'PerDNI'`, `'PerFecNac'`, `'PerEmail'`, `'PerTel'`, `'PaiCod'` |
+| `E-RANGE`       | Boundary violated                 | Code $\le 0$; code exceeds smallint/integer limit; name $< 2$ or $> 100$ chars; age $< 18$; hire date outside [`PerFecNac` + 18y, today] | `'PaiNom'`, `'PerFecNac'`, `'PerFecIng'`, `'CarCod'` |
+| `E-DUP`         | Unique constraint collision       | Primary key code, case-insensitive trimmed Name (`PaiNom`, `DepNom`, `CarNom`, `SexNom`), or `PerDNI` collision | `'PaiNom'`, `'PerDNI'`, `'DepCod'`          |
+| `E-REF`         | Target FK non-existent            | Foreign key value (`PerPaiCod`, `PerDepCod`, `PerCarCod`, `PerSexCod`) does not exist in target table | `'PerPaiCod'`, `'PerDepCod'`, `'PerCarCod'`, `'PerSexCod'` |
+| `E-REF-STATE`   | Target FK inactive/eliminated     | Target FK row exists but its state is Inactivo (`2`) or Eliminado (`3`)                               | `'PerPaiCod'`, `'PerDepCod'`, `'PerCarCod'`, `'PerSexCod'` |
+| `E-REF-BLOCKED` | Referential block on delete (R11) | Attempting Eliminación of reference row currently referenced by Personal with `EstReg IN (1, 2)`      | `'PaiCod'`, `'DepCod'`, `'CarCod'`, `'SexCod'`          |
 | `E-TRANSITION`  | Forbidden lifecycle transition    | Modifying an Eliminado row; reactivating an Activo row; inactivating an Inactivo row (§6.1)           | `'EstReg'`                                  |
 
 ---

@@ -99,6 +99,10 @@ interface PersonalProjection {
   PerPaiCod: number;
   PerDepCod: number;
   PerCarCod: number;
+  PerEmail: string;
+  PerTel: string;
+  PerFecIng: string;
+  PerSexCod: number;
   PerEstReg: number;
 }
 
@@ -232,11 +236,23 @@ describeLive("Live Integration Tests — SPEC §13 Invariants & RPCs", () => {
       ]);
     });
 
+    it("SEXO contains 2 seeded rows, all Activo", async () => {
+      const { data, error } = await supabase
+        .from("sexo")
+        .select("SexCod, SexNom, SexEstReg")
+        .order("SexCod", { ascending: true });
+      expect(error).toBeNull();
+      expect(data?.slice(0, 2)).toEqual([
+        { SexCod: 1, SexNom: "Masculino", SexEstReg: 1 },
+        { SexCod: 2, SexNom: "Femenino", SexEstReg: 1 },
+      ]);
+    });
+
     it("PERSONAL contains 4 seeded employees (Juan Pérez, María López, Carlos García, Ana Rodríguez)", async () => {
       const { data, error } = await supabase
         .from("personal")
         .select(
-          "PerCod, PerNom, PerDNI, PerFecNac, PerPaiCod, PerDepCod, PerCarCod, PerEstReg",
+          "PerCod, PerNom, PerDNI, PerFecNac, PerPaiCod, PerDepCod, PerCarCod, PerEmail, PerTel, PerFecIng, PerSexCod, PerEstReg",
         )
         .order("PerCod", { ascending: true })
         .overrideTypes<Array<PersonalProjection>, { merge: false }>();
@@ -252,6 +268,10 @@ describeLive("Live Integration Tests — SPEC §13 Invariants & RPCs", () => {
         PerPaiCod: 1,
         PerDepCod: 1,
         PerCarCod: 2,
+        PerEmail: "juan.perez@solucionesmoviles.pe",
+        PerTel: "911111111",
+        PerFecIng: "2010-04-01",
+        PerSexCod: 1,
         PerEstReg: 1,
       });
 
@@ -304,6 +324,10 @@ describeLive("Live Integration Tests — SPEC §13 Invariants & RPCs", () => {
         PerPaiCod: 9999, // Non-existent
         PerDepCod: 1,
         PerCarCod: 1,
+        PerEmail: "fk.pai@example.pe",
+        PerTel: "911111111",
+        PerFecIng: "2010-06-01",
+        PerSexCod: 1,
         PerEstReg: 1,
       });
       expect(error).not.toBeNull();
@@ -319,6 +343,10 @@ describeLive("Live Integration Tests — SPEC §13 Invariants & RPCs", () => {
         PerPaiCod: 1,
         PerDepCod: 9999, // Non-existent
         PerCarCod: 1,
+        PerEmail: "fk.dep@example.pe",
+        PerTel: "922222222",
+        PerFecIng: "2010-06-01",
+        PerSexCod: 1,
         PerEstReg: 1,
       });
       expect(error).not.toBeNull();
@@ -334,6 +362,29 @@ describeLive("Live Integration Tests — SPEC §13 Invariants & RPCs", () => {
         PerPaiCod: 1,
         PerDepCod: 1,
         PerCarCod: 9999, // Non-existent
+        PerEmail: "fk.car@example.pe",
+        PerTel: "933333333",
+        PerFecIng: "2010-06-01",
+        PerSexCod: 2,
+        PerEstReg: 1,
+      });
+      expect(error).not.toBeNull();
+      expect(error?.code).toBe("23503");
+    });
+
+    it("fails when inserting Personal referencing a non-existent SexCod", async () => {
+      const scratchPerCod = scratchBase + 13;
+      const { error } = await supabase.from("personal").insert({
+        PerNom: "Test Non-existent Sex",
+        PerDNI: String(80000000 + scratchPerCod).slice(0, 8),
+        PerFecNac: "1990-01-01",
+        PerPaiCod: 1,
+        PerDepCod: 1,
+        PerCarCod: 1,
+        PerEmail: "fk.sex@example.pe",
+        PerTel: "988888888",
+        PerFecIng: "2010-06-01",
+        PerSexCod: 9999, // Non-existent
         PerEstReg: 1,
       });
       expect(error).not.toBeNull();
@@ -381,6 +432,10 @@ describeLive("Live Integration Tests — SPEC §13 Invariants & RPCs", () => {
         PerPaiCod: 1,
         PerDepCod: 1,
         PerCarCod: 1,
+        PerEmail: "homonimo.juan@example.pe",
+        PerTel: "944444444",
+        PerFecIng: "2014-03-10",
+        PerSexCod: 1,
         PerEstReg: 1,
       });
       expect(error).not.toBeNull();
@@ -411,6 +466,10 @@ describeLive("Live Integration Tests — SPEC §13 Invariants & RPCs", () => {
             PerPaiCod: 1,
             PerDepCod: 1,
             PerCarCod: 1,
+            PerEmail: "adulto.exacto@example.pe",
+            PerTel: "955555555",
+            PerFecIng: exactly18Today,
+            PerSexCod: 1,
             PerEstReg: 1,
           })
           .select("PerCod")
@@ -448,6 +507,10 @@ describeLive("Live Integration Tests — SPEC §13 Invariants & RPCs", () => {
         PerPaiCod: 1,
         PerDepCod: 1,
         PerCarCod: 1,
+        PerEmail: "menor.17@example.pe",
+        PerTel: "966666666",
+        PerFecIng: new Date().toISOString().slice(0, 10),
+        PerSexCod: 2,
         PerEstReg: 1,
       });
       expect(error).not.toBeNull();
@@ -464,6 +527,10 @@ describeLive("Live Integration Tests — SPEC §13 Invariants & RPCs", () => {
         PerPaiCod: 1,
         PerDepCod: 1,
         PerCarCod: 1,
+        PerEmail: "futuro@example.pe",
+        PerTel: "977777777",
+        PerFecIng: "2030-06-01",
+        PerSexCod: 1,
         PerEstReg: 1,
       });
       expect(error).not.toBeNull();

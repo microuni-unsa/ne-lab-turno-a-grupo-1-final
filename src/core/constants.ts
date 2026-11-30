@@ -27,6 +27,21 @@ export const MAX_NAME = 100 as const;
 export const MIN_AGE = 18 as const;
 
 /**
+ * SPEC §3, §5.5: Maximum length of PerEmail (VARCHAR(120)).
+ */
+export const MAX_EMAIL = 120 as const;
+
+/**
+ * SPEC §3, §5.5: PerEmail format — single @, non-blank local/domain, dotted domain.
+ */
+export const PER_EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/**
+ * SPEC §3, §5.5: PerTel is a 9-digit Peruvian mobile starting with 9.
+ */
+export const PER_TEL_REGEX = /^9\d{8}$/;
+
+/**
  * SPEC §3, §4.2, §6: ESTREG code for Activo (logical symbol 'A').
  */
 export const EST_A = 1 as const;
@@ -79,3 +94,4 @@ export const TABLE_DEPENDENCIA = "dependencia" as const;
 export const TABLE_CARGO = "cargo" as const;
 export const TABLE_PERSONAL = "personal" as const;
 export const TABLE_ESTREG = "estreg" as const;
+export const TABLE_SEXO = "sexo" as const;

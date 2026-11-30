@@ -26,6 +26,7 @@ import {
   TABLE_CARGO,
   TABLE_DEPENDENCIA,
   TABLE_PAIS,
+  TABLE_SEXO,
 } from "@/core/constants";
 import { createFailure, ERROR_CODES, type FieldFailure } from "@/core/errors";
 import type {
@@ -36,6 +37,7 @@ import type {
   PaisRow,
   PendingOp,
   PersonalRow,
+  SexoRow,
   TableName,
 } from "@/core/types";
 import {
@@ -45,6 +47,7 @@ import {
   validatePaisRow,
   validatePersonalRow,
   validateRow,
+  validateSexoRow,
 } from "@/core/validators";
 import { getSupabaseClient } from "@/data/client";
 import {
@@ -68,6 +71,7 @@ import {
   parseDependenciaRow,
   parsePaisRow,
   parsePersonalRow,
+  parseSexoRow,
   readOptionalCodeField,
   readOptionalStringField,
 } from "@/data/row-parsers";
@@ -550,7 +554,6 @@ export class DependenciaRepo extends ReferenceRepo<DependenciaRow> {
     );
   }
 }
-
 /**
  * Cargo Repository.
  */
@@ -570,6 +573,25 @@ export class CargoRepo extends ReferenceRepo<CargoRow> {
   }
 }
 
+/**
+ * Sexo Repository.
+ */
+export class SexoRepo extends ReferenceRepo<SexoRow> {
+  constructor(client?: SupabaseClient) {
+    super(
+      "sexo",
+      "SexCod",
+      "SexNom",
+      "SexEstReg",
+      "PerSexCod",
+      "guardar_sexo",
+      client,
+      parseSexoRow,
+      validateSexoRow,
+    );
+  }
+}
+
 interface PersonalGuardarParams {
   readonly op: GuardarOp;
   readonly p_cod?: number;
@@ -579,6 +601,10 @@ interface PersonalGuardarParams {
   readonly p_pai?: number;
   readonly p_dep?: number;
   readonly p_car?: number;
+  readonly p_email?: string;
+  readonly p_tel?: string;
+  readonly p_fecing?: string;
+  readonly p_sex?: number;
   readonly p_est?: EstReg | number;
   readonly p_supervisor_code?: string;
 }
@@ -604,6 +630,13 @@ const PERSONAL_FK_SPECS = [
     estRegCol: "CarEstReg",
     field: "PerCarCod",
     getValue: (p: PersonalGuardarParams) => p.p_car,
+  },
+  {
+    table: TABLE_SEXO,
+    codeCol: "SexCod",
+    estRegCol: "SexEstReg",
+    field: "PerSexCod",
+    getValue: (p: PersonalGuardarParams) => p.p_sex,
   },
 ] as const;
 
@@ -651,7 +684,7 @@ export class PersonalRepo extends BaseRepo<PersonalRow> {
    * Head/count probe: checks whether an FK reference exists and is Activo.
    */
   async probeFkTarget(
-    table: "pais" | "dependencia" | "cargo",
+    table: "pais" | "dependencia" | "cargo" | "sexo",
     codeCol: string,
     estRegCol: string,
     code: number,
@@ -694,9 +727,16 @@ export class PersonalRepo extends BaseRepo<PersonalRow> {
       typeof params.p_dni === "string" ? params.p_dni.trim() : undefined;
     const trimmedFecNac =
       typeof params.p_fecnac === "string" ? params.p_fecnac.trim() : undefined;
+    const trimmedEmail =
+      typeof params.p_email === "string" ? params.p_email.trim() : undefined;
+    const trimmedTel =
+      typeof params.p_tel === "string" ? params.p_tel.trim() : undefined;
+    const trimmedFecIng =
+      typeof params.p_fecing === "string" ? params.p_fecing.trim() : undefined;
     const intPai = isValidCodeInt(params.p_pai) ? params.p_pai : undefined;
     const intDep = isValidCodeInt(params.p_dep) ? params.p_dep : undefined;
     const intCar = isValidCodeInt(params.p_car) ? params.p_car : undefined;
+    const intSex = isValidCodeInt(params.p_sex) ? params.p_sex : undefined;
 
     // 1. Full client validation
     if (isInsert || isUpdate) {
@@ -709,6 +749,10 @@ export class PersonalRepo extends BaseRepo<PersonalRow> {
         PerPaiCod: params.p_pai,
         PerDepCod: params.p_dep,
         PerCarCod: params.p_car,
+        PerEmail: params.p_email,
+        PerTel: params.p_tel,
+        PerFecIng: params.p_fecing,
+        PerSexCod: params.p_sex,
       };
       failures.push(
         ...validatePersonalRow(payload, { todayLocal: today, isUpdate }),
@@ -779,6 +823,10 @@ export class PersonalRepo extends BaseRepo<PersonalRow> {
       p_pai: intPai ?? null,
       p_dep: intDep ?? null,
       p_car: intCar ?? null,
+      p_email: trimmedEmail ?? null,
+      p_tel: trimmedTel ?? null,
+      p_fecing: trimmedFecIng ?? null,
+      p_sex: intSex ?? null,
       p_est: isInsert ? EST_A : isUpdate ? null : (params.p_est ?? null),
       ...(params.p_supervisor_code !== undefined
         ? { p_supervisor_code: params.p_supervisor_code }
@@ -817,6 +865,10 @@ export class PersonalRepo extends BaseRepo<PersonalRow> {
           p_pai: readOptionalCodeField(pendingOp.payload, "PerPaiCod"),
           p_dep: readOptionalCodeField(pendingOp.payload, "PerDepCod"),
           p_car: readOptionalCodeField(pendingOp.payload, "PerCarCod"),
+          p_email: readOptionalStringField(pendingOp.payload, "PerEmail"),
+          p_tel: readOptionalStringField(pendingOp.payload, "PerTel"),
+          p_fecing: readOptionalStringField(pendingOp.payload, "PerFecIng"),
+          p_sex: readOptionalCodeField(pendingOp.payload, "PerSexCod"),
         });
       }
       case "modificación": {
@@ -829,6 +881,10 @@ export class PersonalRepo extends BaseRepo<PersonalRow> {
           p_pai: readOptionalCodeField(pendingOp.payload, "PerPaiCod"),
           p_dep: readOptionalCodeField(pendingOp.payload, "PerDepCod"),
           p_car: readOptionalCodeField(pendingOp.payload, "PerCarCod"),
+          p_email: readOptionalStringField(pendingOp.payload, "PerEmail"),
+          p_tel: readOptionalStringField(pendingOp.payload, "PerTel"),
+          p_fecing: readOptionalStringField(pendingOp.payload, "PerFecIng"),
+          p_sex: readOptionalCodeField(pendingOp.payload, "PerSexCod"),
         });
       }
       case "inactivar":

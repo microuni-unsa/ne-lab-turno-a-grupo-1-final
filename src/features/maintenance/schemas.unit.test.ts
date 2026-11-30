@@ -68,6 +68,10 @@ describe("maintenance Zod v4 schemas", () => {
       PerPaiCod: 1,
       PerDepCod: 2,
       PerCarCod: 3,
+      PerEmail: "ana.torres@example.pe",
+      PerTel: "911222333",
+      PerFecIng: "2020-06-01",
+      PerSexCod: 1,
     };
 
     // Adición personal: PK opcional al insertar.
@@ -126,6 +130,10 @@ describe("maintenance Zod v4 schemas", () => {
       PerPaiCod: 1,
       PerDepCod: 2,
       PerCarCod: 3,
+      PerEmail: "carlos.vega@example.pe",
+      PerTel: "922333444",
+      PerFecIng: "2015-04-20",
+      PerSexCod: 2,
     };
 
     expect(personalSchema.safeParse(validBase).success).toBe(true);
@@ -162,10 +170,21 @@ describe("maintenance Zod v4 schemas", () => {
       personalSchema.safeParse({ ...validBase, PerDepCod: 0 }).success,
     ).toBe(false);
     expect(
-      personalSchema.safeParse({ ...validBase, PerCarCod: 32768 }).success,
-    ).toBe(true);
-    expect(
       personalSchema.safeParse({ ...validBase, PerCarCod: "PRG" }).success,
+    ).toBe(false);
+    expect(
+      personalSchema.safeParse({ ...validBase, PerEmail: "sin-arroba" })
+        .success,
+    ).toBe(false);
+    expect(
+      personalSchema.safeParse({ ...validBase, PerTel: "123" }).success,
+    ).toBe(false);
+    expect(
+      personalSchema.safeParse({ ...validBase, PerSexCod: 0 }).success,
+    ).toBe(false);
+    expect(
+      personalSchema.safeParse({ ...validBase, PerFecIng: "2030-01-01" })
+        .success,
     ).toBe(false);
   });
 
@@ -181,6 +200,10 @@ describe("maintenance Zod v4 schemas", () => {
       PerPaiCod: 1,
       PerDepCod: 2,
       PerCarCod: 3,
+      PerEmail: "lucia.paredes@example.pe",
+      PerTel: "933444555",
+      PerFecIng: "2020-01-15",
+      PerSexCod: 2,
     };
 
     // Cumple exactamente 18 años en todayLocal (2026-05-10)
@@ -245,6 +268,10 @@ describe("maintenance Zod v4 schemas", () => {
     expect(perRequired.get("PerDNI")).toBe(true);
     expect(perRequired.get("PerFecNac")).toBe(true);
     expect(perRequired.get("PerPaiCod")).toBe(true);
+    expect(perRequired.get("PerEmail")).toBe(true);
+    expect(perRequired.get("PerTel")).toBe(true);
+    expect(perRequired.get("PerFecIng")).toBe(true);
+    expect(perRequired.get("PerSexCod")).toBe(true);
 
     const perInsertSchema = createPersonalSchema({
       isUpdate: false,

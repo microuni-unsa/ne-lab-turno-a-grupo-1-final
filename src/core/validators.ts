@@ -11,17 +11,21 @@ import {
   EST_A,
   EST_I,
   EST_X,
+  MAX_EMAIL,
   MAX_INTEGER,
   MAX_NAME,
   MAX_SMALLINT,
   MIN_AGE,
   MIN_CODE,
   MIN_NAME,
+  PER_EMAIL_REGEX,
+  PER_TEL_REGEX,
   TABLE_CARGO,
   TABLE_DEPENDENCIA,
   TABLE_ESTREG,
   TABLE_PAIS,
   TABLE_PERSONAL,
+  TABLE_SEXO,
 } from "@/core/constants";
 import { ERROR_CODES, type FieldFailure } from "@/core/errors";
 import type {
@@ -29,6 +33,7 @@ import type {
   DependenciaRow,
   PaisRow,
   PersonalRow,
+  SexoRow,
   TableName,
 } from "@/core/types";
 
@@ -41,6 +46,7 @@ const TABLE_CODE_META: Readonly<
   [TABLE_PAIS]: { codeField: "PaiCod", maxLimit: MAX_SMALLINT },
   [TABLE_DEPENDENCIA]: { codeField: "DepCod", maxLimit: MAX_SMALLINT },
   [TABLE_CARGO]: { codeField: "CarCod", maxLimit: MAX_SMALLINT },
+  [TABLE_SEXO]: { codeField: "SexCod", maxLimit: MAX_SMALLINT },
   [TABLE_PERSONAL]: { codeField: "PerCod", maxLimit: MAX_INTEGER },
   [TABLE_ESTREG]: { codeField: "EstRegCod", maxLimit: MAX_SMALLINT },
 };
@@ -54,6 +60,7 @@ function resolveTableCodeMeta(table: TableName): {
     normalized === TABLE_PAIS ||
     normalized === TABLE_DEPENDENCIA ||
     normalized === TABLE_CARGO ||
+    normalized === TABLE_SEXO ||
     normalized === TABLE_PERSONAL ||
     normalized === TABLE_ESTREG
   ) {
@@ -248,6 +255,132 @@ export function validateFecNac(
   return [];
 }
 
+/**
+ * Validates an email field (PerEmail).
+ * SPEC §3, §5.5, §12.
+ * Required, trimmed length 1..MAX_EMAIL, matches PER_EMAIL_REGEX.
+ * R22 batch reporting: reports both E-FORMAT and E-RANGE if both violated.
+ */
+export function validateEmail(
+  value: unknown,
+  fieldName: string = "PerEmail",
+): FieldFailure[] {
+  if (value === undefined || value === null) {
+    return [{ code: ERROR_CODES.REQUIRED, field: fieldName }];
+  }
+  if (typeof value !== "string") {
+    return [{ code: ERROR_CODES.FORMAT, field: fieldName }];
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return [{ code: ERROR_CODES.REQUIRED, field: fieldName }];
+  }
+  const failures: FieldFailure[] = [];
+  if (!PER_EMAIL_REGEX.test(trimmed)) {
+    failures.push({ code: ERROR_CODES.FORMAT, field: fieldName });
+  }
+  if (trimmed.length > MAX_EMAIL) {
+    failures.push({ code: ERROR_CODES.RANGE, field: fieldName });
+  }
+  return failures;
+}
+
+/**
+ * Validates a mobile-phone field (PerTel).
+ * SPEC §3, §5.5, §12.
+ * Required, exactly 9 ASCII digits starting with 9 (PER_TEL_REGEX).
+ */
+export function validateTel(
+  value: unknown,
+  fieldName: string = "PerTel",
+): FieldFailure[] {
+  if (value === undefined || value === null) {
+    return [{ code: ERROR_CODES.REQUIRED, field: fieldName }];
+  }
+  if (typeof value !== "string") {
+    return [{ code: ERROR_CODES.FORMAT, field: fieldName }];
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return [{ code: ERROR_CODES.REQUIRED, field: fieldName }];
+  }
+  if (!PER_TEL_REGEX.test(trimmed)) {
+    return [{ code: ERROR_CODES.FORMAT, field: fieldName }];
+  }
+  return [];
+}
+
+function parseIsoDateParts(value: string): {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+} | null {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) {
+    return null;
+  }
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10);
+  const day = parseInt(match[3], 10);
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+  const maxDaysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (day > maxDaysInMonth) {
+    return null;
+  }
+  return { year, month, day };
+}
+
+/**
+ * Validates a hire-date field (PerFecIng).
+ * SPEC §3, §5.5, §12.
+ * Required, valid calendar date YYYY-MM-DD, within
+ * [PerFecNac + MIN_AGE years, todayLocal] (E-RANGE otherwise).
+ * Pure: all date arithmetic against injected `todayLocal` and `fecNac` strings.
+ * A missing or malformed `fecNac` skips the lower bound (that field reports
+ * its own failure); the upper bound against `todayLocal` always applies.
+ */
+export function validateFecIng(
+  value: unknown,
+  fecNac: unknown,
+  todayLocal: string,
+  fieldName: string = "PerFecIng",
+): FieldFailure[] {
+  if (value === undefined || value === null) {
+    return [{ code: ERROR_CODES.REQUIRED, field: fieldName }];
+  }
+  if (typeof value !== "string") {
+    return [{ code: ERROR_CODES.FORMAT, field: fieldName }];
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return [{ code: ERROR_CODES.REQUIRED, field: fieldName }];
+  }
+  const parts = parseIsoDateParts(trimmed);
+  if (parts === null) {
+    return [{ code: ERROR_CODES.FORMAT, field: fieldName }];
+  }
+  const today = todayLocal.trim();
+  if (parseIsoDateParts(today) === null) {
+    throw new Error(
+      "validateFecIng requires a valid todayLocal string in YYYY-MM-DD format",
+    );
+  }
+  if (trimmed > today) {
+    return [{ code: ERROR_CODES.RANGE, field: fieldName }];
+  }
+  if (typeof fecNac === "string" && parseIsoDateParts(fecNac.trim()) !== null) {
+    const birth = fecNac.trim();
+    const minHireYear = parseInt(birth.slice(0, 4), 10) + MIN_AGE;
+    const minHire = `${String(minHireYear).padStart(4, "0")}${birth.slice(4)}`;
+    if (trimmed < minHire) {
+      return [{ code: ERROR_CODES.RANGE, field: fieldName }];
+    }
+  }
+  return [];
+}
+
 function validateEstRegValue(
   value: unknown,
   fieldName: string,
@@ -262,10 +395,14 @@ function validateEstRegValue(
 }
 
 function validateReferenceRow(
-  table: typeof TABLE_PAIS | typeof TABLE_DEPENDENCIA | typeof TABLE_CARGO,
-  codeField: "PaiCod" | "DepCod" | "CarCod",
-  nomField: "PaiNom" | "DepNom" | "CarNom",
-  estField: "PaiEstReg" | "DepEstReg" | "CarEstReg",
+  table:
+    | typeof TABLE_PAIS
+    | typeof TABLE_DEPENDENCIA
+    | typeof TABLE_CARGO
+    | typeof TABLE_SEXO,
+  codeField: "PaiCod" | "DepCod" | "CarCod" | "SexCod",
+  nomField: "PaiNom" | "DepNom" | "CarNom" | "SexNom",
+  estField: "PaiEstReg" | "DepEstReg" | "CarEstReg" | "SexEstReg",
   row: Record<string, unknown>,
   options: { isUpdate?: boolean } = {},
 ): FieldFailure[] {
@@ -352,6 +489,24 @@ export function validateCargoRow(
 }
 
 /**
+ * Validates a full SEXO row or payload.
+ * SPEC §5.1, §12.
+ */
+export function validateSexoRow(
+  row: Partial<SexoRow> | Record<string, unknown>,
+  options: { isUpdate?: boolean } = {},
+): FieldFailure[] {
+  return validateReferenceRow(
+    TABLE_SEXO,
+    "SexCod",
+    "SexNom",
+    "SexEstReg",
+    row,
+    options,
+  );
+}
+
+/**
  * Validates a full PERSONAL row or payload.
  * SPEC §5.3, §5.4, §12.
  * Pure function: todayLocal is mandatory for age calculation.
@@ -381,10 +536,21 @@ export function validatePersonalRow(
   failures.push(
     ...validateFecNac(row.PerFecNac, options.todayLocal, "PerFecNac"),
   );
+  failures.push(...validateEmail(row.PerEmail, "PerEmail"));
+  failures.push(...validateTel(row.PerTel, "PerTel"));
+  failures.push(
+    ...validateFecIng(
+      row.PerFecIng,
+      row.PerFecNac,
+      options.todayLocal,
+      "PerFecIng",
+    ),
+  );
 
   failures.push(...validateCode(TABLE_PAIS, row.PerPaiCod, "PerPaiCod"));
   failures.push(...validateCode(TABLE_DEPENDENCIA, row.PerDepCod, "PerDepCod"));
   failures.push(...validateCode(TABLE_CARGO, row.PerCarCod, "PerCarCod"));
+  failures.push(...validateCode(TABLE_SEXO, row.PerSexCod, "PerSexCod"));
 
   if (row.PerEstReg !== undefined) {
     if (
@@ -416,6 +582,8 @@ export function validateRow(
       return validateDependenciaRow(row, { isUpdate: options.isUpdate });
     case TABLE_CARGO:
       return validateCargoRow(row, { isUpdate: options.isUpdate });
+    case TABLE_SEXO:
+      return validateSexoRow(row, { isUpdate: options.isUpdate });
     case TABLE_PERSONAL:
       if (!options.todayLocal) {
         throw new Error("Validating personal row requires options.todayLocal");

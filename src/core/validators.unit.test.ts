@@ -6,6 +6,7 @@ import {
   TABLE_DEPENDENCIA,
   TABLE_PAIS,
   TABLE_PERSONAL,
+  TABLE_SEXO,
 } from "@/core/constants";
 import { ERROR_CODES } from "@/core/errors";
 import {
@@ -13,11 +14,15 @@ import {
   validateCode,
   validateDependenciaRow,
   validateDNI,
+  validateEmail,
+  validateFecIng,
   validateFecNac,
   validateNom,
   validatePaisRow,
   validatePersonalRow,
   validateRow,
+  validateSexoRow,
+  validateTel,
 } from "@/core/validators";
 
 describe("validators.unit", () => {
@@ -271,6 +276,10 @@ describe("validators.unit", () => {
         PerPaiCod: 1,
         PerDepCod: 2,
         PerCarCod: 3,
+        PerEmail: "carlos.mendoza@example.pe",
+        PerTel: "911222333",
+        PerFecIng: "2015-06-01",
+        PerSexCod: 1,
         PerEstReg: EST_A,
       };
       const res = validatePersonalRow(validPersonal, {
@@ -285,9 +294,13 @@ describe("validators.unit", () => {
         PerNom: " ", // E-REQUIRED
         PerDNI: "ABC", // E-FORMAT + E-RANGE
         PerFecNac: "2020-01-01", // E-RANGE (< 18)
+        PerEmail: "sin-arroba", // E-FORMAT
+        PerTel: "123", // E-FORMAT
+        PerFecIng: "2030-01-01", // E-RANGE (futura)
         PerPaiCod: "PE R", // E-FORMAT
         PerDepCod: 0, // E-RANGE
         PerCarCod: null, // E-REQUIRED
+        PerSexCod: 0, // E-RANGE
       };
       const failures = validatePersonalRow(badPersonal, {
         todayLocal: fixedToday,
@@ -310,6 +323,9 @@ describe("validators.unit", () => {
       expect(
         validateCargoRow({ CarNom: "Director" }, { isUpdate: true }),
       ).toEqual([]);
+      expect(
+        validateSexoRow({ SexNom: "Masculino" }, { isUpdate: true }),
+      ).toEqual([]);
     });
 
     it("routes correctly via validateRow generic dispatcher", () => {
@@ -327,9 +343,60 @@ describe("validators.unit", () => {
             PerPaiCod: 1,
             PerDepCod: 2,
             PerCarCod: 3,
+            PerEmail: "ana.gomez@example.pe",
+            PerTel: "922333444",
+            PerFecIng: "2021-03-15",
+            PerSexCod: 2,
           },
           { todayLocal: fixedToday },
         ),
+      ).toEqual([]);
+    });
+  });
+
+  describe("validateEmail / validateTel / validateFecIng / validateSexoRow", () => {
+    const contactToday = "2026-11-13";
+
+    it("accepts well-formed contact fields", () => {
+      expect(validateEmail("ana.torres@example.pe")).toEqual([]);
+      expect(validateTel("911222333")).toEqual([]);
+      expect(validateFecIng("2020-06-01", "1995-04-10", contactToday)).toEqual(
+        [],
+      );
+    });
+
+    it("rejects malformed email and phone", () => {
+      expect(validateEmail("sin-arroba")).toEqual([
+        { code: ERROR_CODES.FORMAT, field: "PerEmail" },
+      ]);
+      expect(validateEmail("  ")).toEqual([
+        { code: ERROR_CODES.REQUIRED, field: "PerEmail" },
+      ]);
+      expect(validateTel("123")).toEqual([
+        { code: ERROR_CODES.FORMAT, field: "PerTel" },
+      ]);
+      expect(validateTel("812345678")).toEqual([
+        { code: ERROR_CODES.FORMAT, field: "PerTel" },
+      ]);
+    });
+
+    it("rejects hire dates before birth + 18y or after today", () => {
+      expect(validateFecIng("2010-01-01", "1995-04-10", contactToday)).toEqual([
+        { code: ERROR_CODES.RANGE, field: "PerFecIng" },
+      ]);
+      expect(validateFecIng("2030-01-01", "1995-04-10", contactToday)).toEqual([
+        { code: ERROR_CODES.RANGE, field: "PerFecIng" },
+      ]);
+      expect(validateFecIng("no-fecha", "1995-04-10", contactToday)).toEqual([
+        { code: ERROR_CODES.FORMAT, field: "PerFecIng" },
+      ]);
+    });
+
+    it("validates sexo rows like other reference tables", () => {
+      expect(validateSexoRow({ SexCod: 1, SexNom: "Masculino" })).toEqual([]);
+      expect(validateSexoRow({ SexCod: 0, SexNom: "X" })).not.toEqual([]);
+      expect(
+        validateRow(TABLE_SEXO, { SexCod: 2, SexNom: "Femenino" }),
       ).toEqual([]);
     });
   });

@@ -17,6 +17,7 @@ import type {
   TABLE_ESTREG,
   TABLE_PAIS,
   TABLE_PERSONAL,
+  TABLE_SEXO,
 } from "@/core/constants";
 import type { ErrorCode, FieldFailure } from "@/core/errors";
 
@@ -32,11 +33,13 @@ export type Brand<T, B> = T & { readonly [brand]: B };
 export type PaiCod = Brand<number, "PaiCod">;
 export type DepCod = Brand<number, "DepCod">;
 export type CarCod = Brand<number, "CarCod">;
+export type SexCod = Brand<number, "SexCod">;
 export type PerCod = Brand<number, "PerCod">;
 
 export const asPaiCod = (value: number): PaiCod => value as PaiCod;
 export const asDepCod = (value: number): DepCod => value as DepCod;
 export const asCarCod = (value: number): CarCod => value as CarCod;
+export const asSexCod = (value: number): SexCod => value as SexCod;
 export const asPerCod = (value: number): PerCod => value as PerCod;
 
 // ============================================================
@@ -55,6 +58,7 @@ export type MaintenanceTable =
   | typeof TABLE_PAIS
   | typeof TABLE_DEPENDENCIA
   | typeof TABLE_CARGO
+  | typeof TABLE_SEXO
   | typeof TABLE_PERSONAL;
 
 export type TableName =
@@ -63,6 +67,7 @@ export type TableName =
   | "PAIS"
   | "DEPENDENCIA"
   | "CARGO"
+  | "SEXO"
   | "PERSONAL"
   | "ESTREG";
 
@@ -100,6 +105,14 @@ export interface CargoRow {
   readonly updated_at: string;
 }
 
+export interface SexoRow {
+  readonly SexCod: SexCod;
+  readonly SexNom: string;
+  readonly SexEstReg: EstReg;
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
 export interface PersonalRow {
   readonly PerCod: PerCod;
   readonly PerNom: string;
@@ -108,6 +121,10 @@ export interface PersonalRow {
   readonly PerPaiCod: PaiCod;
   readonly PerDepCod: DepCod;
   readonly PerCarCod: CarCod;
+  readonly PerEmail: string;
+  readonly PerTel: string;
+  readonly PerFecIng: string;
+  readonly PerSexCod: SexCod;
   readonly PerEstReg: EstReg;
   readonly created_at: string;
   readonly updated_at: string;
@@ -135,6 +152,12 @@ export interface CargoPayload {
   readonly CarEstReg?: EstReg;
 }
 
+export interface SexoPayload {
+  readonly SexCod?: number;
+  readonly SexNom: string;
+  readonly SexEstReg?: EstReg;
+}
+
 export interface PersonalPayload {
   readonly PerCod?: number;
   readonly PerNom: string;
@@ -143,6 +166,10 @@ export interface PersonalPayload {
   readonly PerPaiCod: number;
   readonly PerDepCod: number;
   readonly PerCarCod: number;
+  readonly PerEmail: string;
+  readonly PerTel: string;
+  readonly PerFecIng: string;
+  readonly PerSexCod: number;
   readonly PerEstReg?: EstReg;
 }
 
@@ -150,6 +177,7 @@ export type TablePayload =
   | PaisPayload
   | DependenciaPayload
   | CargoPayload
+  | SexoPayload
   | PersonalPayload
   | Record<string, unknown>;
 

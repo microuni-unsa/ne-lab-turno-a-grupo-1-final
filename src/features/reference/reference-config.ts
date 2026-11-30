@@ -7,19 +7,23 @@ import {
   type GuardarResult,
   type PaisRow,
   type PendingOp,
+  type SexoRow,
   TABLE_CARGO,
   TABLE_DEPENDENCIA,
   TABLE_PAIS,
+  TABLE_SEXO,
   type TableName,
   validateCargoRow,
   validateDependenciaRow,
   validatePaisRow,
+  validateSexoRow,
 } from "@/core";
 import {
   CargoRepo,
   DependenciaRepo,
   type OrderingToggle,
   PaisRepo,
+  SexoRepo,
 } from "@/data";
 import type { RepoReader } from "@/features/maintenance/use-maintenance-list";
 
@@ -132,4 +136,31 @@ export const cargoConfig: ReferenceMaintenanceConfig<CargoRow> = {
   }),
   validatePayload: (payload, isUpdate) =>
     validateCargoRow(payload, { isUpdate }),
+};
+
+export const sexoConfig: ReferenceMaintenanceConfig<SexoRow> = {
+  id: "sexo-maintenance-page",
+  table: TABLE_SEXO,
+  title: "Sexos",
+  subtitle: "Catálogo maestro SEXO · estados A / I / *",
+  singularLabel: "Sexo",
+  tableLabel: "SEXO",
+  codeField: "SexCod",
+  nomField: "SexNom",
+  estField: "SexEstReg",
+  codeLabel: "Código de sexo",
+  nomLabel: "Nombre del sexo",
+  searchPlaceholder: "Buscar sexo por nombre...",
+  emptyMessage: "No se encontraron sexos con los criterios actuales.",
+  defaultOrdering: "default",
+  createRepo: (client) => new SexoRepo(client),
+  getRowCode: (row) => row.SexCod,
+  getRowNom: (row) => row.SexNom,
+  getRowState: (row) => row.SexEstReg,
+  rowToPayload: (row) => ({
+    SexCod: row.SexCod,
+    SexNom: row.SexNom,
+  }),
+  validatePayload: (payload, isUpdate) =>
+    validateSexoRow(payload, { isUpdate }),
 };

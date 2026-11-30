@@ -61,9 +61,12 @@ describe("Fase 5: sanitización AdvancedSearchFilters y etiquetas ORDER BY (R18-
       dniText: "",
       fecNacFrom: "",
       fecNacTo: "",
+      fecIngFrom: "",
+      fecIngTo: "",
       paiCod: undefined,
       depCod: undefined,
       carCod: undefined,
+      sexCod: undefined,
     });
     expect(onlyInactive).toEqual({ EstReg: [EST_I] });
 

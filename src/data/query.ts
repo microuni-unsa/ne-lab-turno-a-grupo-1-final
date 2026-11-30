@@ -95,14 +95,14 @@ function normalizeTable(table: TableName | string): string {
  * Mandatory on all list queries (R18).
  */
 interface ReferenceTableQueryMeta {
-  readonly codeCol: "PaiCod" | "DepCod" | "CarCod";
-  readonly nomCol: "PaiNom" | "DepNom" | "CarNom";
-  readonly estRegCol: "PaiEstReg" | "DepEstReg" | "CarEstReg";
+  readonly codeCol: "PaiCod" | "DepCod" | "CarCod" | "SexCod";
+  readonly nomCol: "PaiNom" | "DepNom" | "CarNom" | "SexNom";
+  readonly estRegCol: "PaiEstReg" | "DepEstReg" | "CarEstReg" | "SexEstReg";
   readonly gselProjection: string;
 }
 
 const REFERENCE_QUERY_META: Readonly<
-  Record<"pais" | "dependencia" | "cargo", ReferenceTableQueryMeta>
+  Record<"pais" | "dependencia" | "cargo" | "sexo", ReferenceTableQueryMeta>
 > = {
   pais: {
     codeCol: "PaiCod",
@@ -122,12 +122,23 @@ const REFERENCE_QUERY_META: Readonly<
     estRegCol: "CarEstReg",
     gselProjection: '"CarCod", "CarNom"',
   },
+  sexo: {
+    codeCol: "SexCod",
+    nomCol: "SexNom",
+    estRegCol: "SexEstReg",
+    gselProjection: '"SexCod", "SexNom"',
+  },
 };
 
 function isReferenceQueryTable(
   table: string,
-): table is "pais" | "dependencia" | "cargo" {
-  return table === "pais" || table === "dependencia" || table === "cargo";
+): table is "pais" | "dependencia" | "cargo" | "sexo" {
+  return (
+    table === "pais" ||
+    table === "dependencia" ||
+    table === "cargo" ||
+    table === "sexo"
+  );
 }
 
 /**
@@ -166,6 +177,10 @@ export function getTableSortableColumns(
       { column: "PerPaiCod", label: "País" },
       { column: "PerDepCod", label: "Dependencia" },
       { column: "PerCarCod", label: "Cargo" },
+      { column: "PerEmail", label: "Correo electrónico" },
+      { column: "PerTel", label: "Teléfono" },
+      { column: "PerFecIng", label: "Fecha de ingreso" },
+      { column: "PerSexCod", label: "Sexo" },
       { column: "PerEstReg", label: "Estado" },
     ];
   }
@@ -381,11 +396,13 @@ export function simpleSearch<TRow = unknown>(
     } else if (normTable === "personal") {
       const nomTerm = formatOrIlikeTerm("PerNom", `%${escapedTerm}%`);
       const dniTerm = formatOrIlikeTerm("PerDNI", `%${escapedTerm}%`);
+      const emailTerm = formatOrIlikeTerm("PerEmail", `%${escapedTerm}%`);
+      const telTerm = formatOrIlikeTerm("PerTel", `%${escapedTerm}%`);
       const codTerm = numericCode !== null ? `PerCod.eq.${numericCode}` : null;
       builder = builder.or(
         codTerm !== null
-          ? `${nomTerm},${dniTerm},${codTerm}`
-          : `${nomTerm},${dniTerm}`,
+          ? `${nomTerm},${dniTerm},${emailTerm},${telTerm},${codTerm}`
+          : `${nomTerm},${dniTerm},${emailTerm},${telTerm}`,
       );
     } else {
       throw new Error(`Unsupported table for simple search: ${table}`);
@@ -427,6 +444,12 @@ export interface AdvancedSearchFilters {
   readonly PerDepCod?: number | string;
   readonly CarCod?: number | string;
   readonly PerCarCod?: number | string;
+  readonly SexCod?: number | string;
+  readonly PerSexCod?: number | string;
+  readonly FecIngFrom?: string;
+  readonly PerFecIngFrom?: string;
+  readonly FecIngTo?: string;
+  readonly PerFecIngTo?: string;
   readonly PerEstReg?: readonly number[] | number;
 
   readonly [key: string]: unknown;
@@ -537,6 +560,15 @@ export function advancedSearch<TRow = unknown>(
 
     const carCod = parseCodeFilter(filters.CarCod ?? filters.PerCarCod);
     if (carCod !== null) builder = builder.eq("PerCarCod", carCod);
+
+    const sexCod = parseCodeFilter(filters.SexCod ?? filters.PerSexCod);
+    if (sexCod !== null) builder = builder.eq("PerSexCod", sexCod);
+
+    const fecIngFrom = parseStr(filters.FecIngFrom ?? filters.PerFecIngFrom);
+    if (fecIngFrom !== null) builder = builder.gte("PerFecIng", fecIngFrom);
+
+    const fecIngTo = parseStr(filters.FecIngTo ?? filters.PerFecIngTo);
+    if (fecIngTo !== null) builder = builder.lte("PerFecIng", fecIngTo);
 
     const est = parseEstRegSet(filters.EstReg ?? filters.PerEstReg);
     if (est !== null) {

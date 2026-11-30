@@ -17,6 +17,7 @@ import {
   asDepCod,
   asPaiCod,
   asPerCod,
+  asSexCod,
   type CargoRow,
   createFailure,
   type DependenciaRow,
@@ -185,6 +186,10 @@ describe("PERSONAL React Query orden, búsqueda avanzada §11.3 e invalidación 
         PerPaiCod: asPaiCod(2),
         PerDepCod: asDepCod(1),
         PerCarCod: asCarCod(1),
+        PerEmail: "ana.salas@example.pe",
+        PerTel: "911111111",
+        PerFecIng: "2015-05-20",
+        PerSexCod: asSexCod(2),
         PerEstReg: EST_A,
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
@@ -197,6 +202,10 @@ describe("PERSONAL React Query orden, búsqueda avanzada §11.3 e invalidación 
         PerPaiCod: asPaiCod(1),
         PerDepCod: asDepCod(1),
         PerCarCod: asCarCod(1),
+        PerEmail: "zoe.vera@example.pe",
+        PerTel: "922222222",
+        PerFecIng: "2010-09-01",
+        PerSexCod: asSexCod(2),
         PerEstReg: EST_I,
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
@@ -209,6 +218,10 @@ describe("PERSONAL React Query orden, búsqueda avanzada §11.3 e invalidación 
         PerPaiCod: asPaiCod(1),
         PerDepCod: asDepCod(1),
         PerCarCod: asCarCod(1),
+        PerEmail: "ana.salas.8@example.pe",
+        PerTel: "933333333",
+        PerFecIng: "2018-06-15",
+        PerSexCod: asSexCod(1),
         PerEstReg: EST_A,
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
@@ -461,6 +474,10 @@ describeLive(
             PerPaiCod: testPaiCod,
             PerDepCod: 1,
             PerCarCod: 1,
+            PerEmail: "menor.edad@example.pe",
+            PerTel: "911111111",
+            PerFecIng: "2030-06-01",
+            PerSexCod: 1,
           },
         });
         expect(rangeErr.ok).toBe(false);
@@ -475,6 +492,10 @@ describeLive(
             PerPaiCod: 999999,
             PerDepCod: 1,
             PerCarCod: 1,
+            PerEmail: "sin.pais@example.pe",
+            PerTel: "922222222",
+            PerFecIng: "2016-04-01",
+            PerSexCod: 2,
           },
         });
         expect(refErr.ok).toBe(false);
@@ -495,6 +516,10 @@ describeLive(
             PerPaiCod: testPaiCod,
             PerDepCod: 1,
             PerCarCod: 1,
+            PerEmail: "homonimo.live@example.pe",
+            PerTel: "933333333",
+            PerFecIng: "2016-03-01",
+            PerSexCod: 1,
           },
         });
         expect(add1.ok).toBe(true);
@@ -512,6 +537,10 @@ describeLive(
             PerPaiCod: testPaiCod,
             PerDepCod: 1,
             PerCarCod: 1,
+            PerEmail: "otro.nombre@example.pe",
+            PerTel: "944444444",
+            PerFecIng: "2016-03-01",
+            PerSexCod: 2,
           },
         });
         expect(dupDni.ok).toBe(false);
@@ -532,6 +561,10 @@ describeLive(
             PerPaiCod: 1,
             PerDepCod: 1,
             PerCarCod: 1,
+            PerEmail: "homonimo.2@example.pe",
+            PerTel: "955555555",
+            PerFecIng: "2018-05-10",
+            PerSexCod: 2,
           },
         });
         expect(addHomonym.ok).toBe(true);
@@ -559,6 +592,10 @@ describeLive(
             PerPaiCod: testPaiCod,
             PerDepCod: 1,
             PerCarCod: 1,
+            PerEmail: "homonimo.live@example.pe",
+            PerTel: "933333333",
+            PerFecIng: "2016-03-01",
+            PerSexCod: 1,
           },
         });
         expect(modBlocked.ok).toBe(false);
@@ -580,6 +617,10 @@ describeLive(
             PerPaiCod: 1,
             PerDepCod: 1,
             PerCarCod: 1,
+            PerEmail: "homonimo.live@example.pe",
+            PerTel: "933333333",
+            PerFecIng: "2016-03-01",
+            PerSexCod: 1,
           },
         });
         expect(modOk.ok).toBe(true);

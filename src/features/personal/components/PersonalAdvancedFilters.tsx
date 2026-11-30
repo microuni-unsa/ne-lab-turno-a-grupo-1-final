@@ -66,6 +66,16 @@ export function PersonalAdvancedFilters({
       binding: bindings.car,
       onChange: (carCod) => patchDraft({ carCod }),
     },
+    {
+      fieldName: "advSexCod",
+      label: "Sexo (G-SEL)",
+      placeholder: "Cualquier sexo",
+      emptyMessage: "Sin sexos activos",
+      clearTestId: "adv-clear-sex",
+      value: draft.sexCod,
+      binding: bindings.sex,
+      onChange: (sexCod) => patchDraft({ sexCod }),
+    },
   ];
 
   return (
@@ -109,7 +119,6 @@ export function PersonalAdvancedFilters({
             className="h-11 min-h-11 text-sm"
           />
         </div>
-
         <div className="flex flex-col gap-1.5">
           <Label
             htmlFor="adv-filter-fec-to"
@@ -124,6 +133,44 @@ export function PersonalAdvancedFilters({
             value={draft.fecNacTo}
             data-testid="adv-filter-fec-to"
             onChange={(event) => patchDraft({ fecNacTo: event.target.value })}
+            className="h-11 min-h-11 text-sm"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-col gap-1.5">
+          <Label
+            htmlFor="adv-filter-fecing-from"
+            className="text-xs font-medium text-foreground"
+          >
+            Ingreso desde
+          </Label>
+          <Input
+            id="adv-filter-fecing-from"
+            name="advFecIngFrom"
+            type="date"
+            value={draft.fecIngFrom}
+            data-testid="adv-filter-fecing-from"
+            onChange={(event) => patchDraft({ fecIngFrom: event.target.value })}
+            className="h-11 min-h-11 text-sm"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label
+            htmlFor="adv-filter-fecing-to"
+            className="text-xs font-medium text-foreground"
+          >
+            Ingreso hasta
+          </Label>
+          <Input
+            id="adv-filter-fecing-to"
+            name="advFecIngTo"
+            type="date"
+            value={draft.fecIngTo}
+            data-testid="adv-filter-fecing-to"
+            onChange={(event) => patchDraft({ fecIngTo: event.target.value })}
             className="h-11 min-h-11 text-sm"
           />
         </div>

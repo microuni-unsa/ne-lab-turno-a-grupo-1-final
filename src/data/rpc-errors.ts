@@ -29,6 +29,9 @@ function inferFieldFromText(text: string, defaultField: string): string {
   if (text.includes("PerCarCod") || text.includes("CarCod")) {
     return defaultField === "PerCod" ? "PerCarCod" : "CarCod";
   }
+  if (text.includes("PerSexCod") || text.includes("SexCod")) {
+    return defaultField === "PerCod" ? "PerSexCod" : "SexCod";
+  }
   if (text.includes("PaiNom") || text.includes("pais_nom_ci")) {
     return "PaiNom";
   }
@@ -38,6 +41,9 @@ function inferFieldFromText(text: string, defaultField: string): string {
   if (text.includes("CarNom") || text.includes("cargo_nom_ci")) {
     return "CarNom";
   }
+  if (text.includes("SexNom") || text.includes("sexo_nom_ci")) {
+    return "SexNom";
+  }
   if (text.includes("PerNom")) {
     return "PerNom";
   }
@@ -46,6 +52,15 @@ function inferFieldFromText(text: string, defaultField: string): string {
   }
   if (text.includes("PerFecNac")) {
     return "PerFecNac";
+  }
+  if (text.includes("PerEmail") || text.includes("peremail")) {
+    return "PerEmail";
+  }
+  if (text.includes("PerTel") || text.includes("pertel")) {
+    return "PerTel";
+  }
+  if (text.includes("PerFecIng") || text.includes("perfecing")) {
+    return "PerFecIng";
   }
   if (text.includes("EstRegSim")) {
     return "EstRegSim";
@@ -61,6 +76,8 @@ function defaultNomFieldFor(defaultField: string): string {
       return "DepNom";
     case "CarCod":
       return "CarNom";
+    case "SexCod":
+      return "SexNom";
     case "PerCod":
       return "PerNom";
     default:
@@ -108,6 +125,9 @@ export function mapPostgrestError(
       if (combined.includes("CarCod") || combined.includes("PerCarCod")) {
         return createFailure(recognizedCode, "PerCarCod");
       }
+      if (combined.includes("SexCod") || combined.includes("PerSexCod")) {
+        return createFailure(recognizedCode, "PerSexCod");
+      }
     }
     return createFailure(
       recognizedCode,
@@ -126,6 +146,9 @@ export function mapPostgrestError(
     if (msg.includes("cargo_nom_ci") || details.includes("CarNom")) {
       return createFailure(ERROR_CODES.DUP, "CarNom");
     }
+    if (msg.includes("sexo_nom_ci") || details.includes("SexNom")) {
+      return createFailure(ERROR_CODES.DUP, "SexNom");
+    }
     if (msg.includes("personal_PerDNI_key") || details.includes("PerDNI")) {
       return createFailure(ERROR_CODES.DUP, "PerDNI");
     }
@@ -143,6 +166,9 @@ export function mapPostgrestError(
     if (combined.includes("PerCarCod") || combined.includes("CarCod")) {
       return createFailure(ERROR_CODES.REF, "PerCarCod");
     }
+    if (combined.includes("PerSexCod") || combined.includes("SexCod")) {
+      return createFailure(ERROR_CODES.REF, "PerSexCod");
+    }
     return createFailure(ERROR_CODES.REF, defaultField);
   }
 
@@ -153,6 +179,27 @@ export function mapPostgrestError(
     }
     if (combined.includes("PerFecNac") || combined.includes("18 years")) {
       return createFailure(ERROR_CODES.RANGE, "PerFecNac");
+    }
+    if (
+      combined.includes("PerEmail") ||
+      combined.includes("personal_peremail_format")
+    ) {
+      return createFailure(ERROR_CODES.FORMAT, "PerEmail");
+    }
+    if (
+      combined.includes("PerTel") ||
+      combined.includes("personal_pertel_format")
+    ) {
+      return createFailure(ERROR_CODES.FORMAT, "PerTel");
+    }
+    if (
+      combined.includes("PerFecIng") ||
+      combined.includes("personal_perfecing_range")
+    ) {
+      return createFailure(ERROR_CODES.RANGE, "PerFecIng");
+    }
+    if (combined.includes("SexNom")) {
+      return createFailure(ERROR_CODES.RANGE, "SexNom");
     }
     if (combined.includes("PaiNom")) {
       return createFailure(ERROR_CODES.RANGE, "PaiNom");

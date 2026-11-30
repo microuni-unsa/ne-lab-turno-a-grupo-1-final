@@ -9,15 +9,18 @@ import {
   EST_A,
   EST_I,
   type EstReg,
+  MAX_EMAIL,
   MAX_NAME,
   MIN_NAME,
   type PaisRow,
   type PersonalRow,
+  type SexoRow,
   TABLE_CARGO,
   TABLE_DEPENDENCIA,
   TABLE_PAIS,
+  TABLE_SEXO,
 } from "@/core";
-import { CargoRepo, DependenciaRepo, PaisRepo } from "@/data";
+import { CargoRepo, DependenciaRepo, PaisRepo, SexoRepo } from "@/data";
 import type { RecordDetailField } from "@/features/maintenance/components/RecordDetailCard";
 import { maintenanceKeys } from "@/features/maintenance/query-keys";
 import {
@@ -34,6 +37,7 @@ export interface PersonalGselBindings {
   readonly pai: GselBinding<PaisRow>;
   readonly dep: GselBinding<DependenciaRow>;
   readonly car: GselBinding<CargoRow>;
+  readonly sex: GselBinding<SexoRow>;
 }
 
 export interface PersonalCatalogRepo<TRow> extends GselRepoContract<TRow> {
@@ -47,6 +51,7 @@ export interface PersonalCatalogRepos {
   readonly pai?: PersonalCatalogRepo<PaisRow>;
   readonly dep?: PersonalCatalogRepo<DependenciaRow>;
   readonly car?: PersonalCatalogRepo<CargoRow>;
+  readonly sex?: PersonalCatalogRepo<SexoRow>;
 }
 
 export interface CatalogLabelEntry {
@@ -58,6 +63,7 @@ export interface PersonalCatalogLabelMaps {
   readonly pai: ReadonlyMap<number, CatalogLabelEntry>;
   readonly dep: ReadonlyMap<number, CatalogLabelEntry>;
   readonly car: ReadonlyMap<number, CatalogLabelEntry>;
+  readonly sex: ReadonlyMap<number, CatalogLabelEntry>;
 }
 
 export const PERSONAL_FORM_FIELDS: ReadonlySet<string> =
@@ -69,6 +75,10 @@ export const PERSONAL_FORM_FIELDS: ReadonlySet<string> =
     "PerPaiCod",
     "PerDepCod",
     "PerCarCod",
+    "PerEmail",
+    "PerTel",
+    "PerFecIng",
+    "PerSexCod",
   ]);
 
 export function createPersonalGselBindings(
@@ -80,8 +90,8 @@ export function createPersonalGselBindings(
   const paiRepo = repos?.pai ?? new PaisRepo(client);
   const depRepo = repos?.dep ?? new DependenciaRepo(client);
   const carRepo = repos?.car ?? new CargoRepo(client);
+  const sexRepo = repos?.sex ?? new SexoRepo(client);
   const includeAllStates = Boolean(options?.includeAllStates);
-
   return {
     pai: createGselBinding({
       table: TABLE_PAIS,
@@ -110,6 +120,15 @@ export function createPersonalGselBindings(
       queryClient,
       includeAllStates,
     }),
+    sex: createGselBinding({
+      table: TABLE_SEXO,
+      repo: sexRepo,
+      codeCol: "SexCod",
+      nomCol: "SexNom",
+      estCol: "SexEstReg",
+      queryClient,
+      includeAllStates,
+    }),
   };
 }
 
@@ -128,7 +147,7 @@ function buildLabelMap<TRow>(
 
 /**
  * Loads all-state catalog label maps keyed under maintenanceKeys.lists(table)
- * so changes to PAIS, DEPENDENCIA, or CARGO automatically update Personal subtitles (R7, R14).
+ * so changes to PAIS, DEPENDENCIA, CARGO, or SEXO automatically update Personal subtitles (R7, R14).
  */
 export function usePersonalCatalogLabels(
   repos?: PersonalCatalogRepos,
@@ -145,6 +164,10 @@ export function usePersonalCatalogLabels(
   const carRepo = React.useMemo(
     () => repos?.car ?? new CargoRepo(client),
     [client, repos?.car],
+  );
+  const sexRepo = React.useMemo(
+    () => repos?.sex ?? new SexoRepo(client),
+    [client, repos?.sex],
   );
 
   const paiQuery = useQuery({
@@ -171,6 +194,14 @@ export function usePersonalCatalogLabels(
     },
   });
 
+  const sexQuery = useQuery({
+    queryKey: [...maintenanceKeys.lists(TABLE_SEXO), "labels"],
+    queryFn: async () => {
+      const result = await sexRepo.list("alternate", { offset: 0, limit: 500 });
+      return result.data;
+    },
+  });
+
   const pai = buildLabelMap(
     paiQuery.data ?? [],
     (r) => r.PaiCod,
@@ -189,8 +220,14 @@ export function usePersonalCatalogLabels(
     (r) => r.CarNom,
     (r) => r.CarEstReg,
   );
+  const sex = buildLabelMap(
+    sexQuery.data ?? [],
+    (r) => r.SexCod,
+    (r) => r.SexNom,
+    (r) => r.SexEstReg,
+  );
 
-  return { pai, dep, car };
+  return { pai, dep, car, sex };
 }
 
 export function formatCatalogRef(
@@ -250,6 +287,27 @@ export function formatPersonalDetailFields(
       testId: "detail-fecnac-value",
     },
     {
+      id: "readonly-detail-email",
+      label: "Correo electrónico",
+      value: row ? row.PerEmail : "",
+      placeholder: "—",
+      testId: "detail-email-value",
+    },
+    {
+      id: "readonly-detail-tel",
+      label: "Teléfono",
+      value: row ? row.PerTel : "",
+      placeholder: "—",
+      testId: "detail-tel-value",
+    },
+    {
+      id: "readonly-detail-fecing",
+      label: "Fecha de Ingreso",
+      value: row ? formatDisplayDate(row.PerFecIng) : "",
+      placeholder: "—",
+      testId: "detail-fecing-value",
+    },
+    {
       id: "readonly-detail-pais",
       label: "País",
       value: row ? formatCatalogRef(row.PerPaiCod, labels.pai, "País") : "",
@@ -270,6 +328,13 @@ export function formatPersonalDetailFields(
       placeholder: "—",
       testId: "detail-car-value",
     },
+    {
+      id: "readonly-detail-sexo",
+      label: "Sexo",
+      value: row ? formatCatalogRef(row.PerSexCod, labels.sex, "Sexo") : "",
+      placeholder: "—",
+      testId: "detail-sexo-value",
+    },
   ];
 }
 
@@ -284,6 +349,10 @@ export function personalRowToPayload(
     PerPaiCod: row.PerPaiCod,
     PerDepCod: row.PerDepCod,
     PerCarCod: row.PerCarCod,
+    PerEmail: row.PerEmail,
+    PerTel: row.PerTel,
+    PerFecIng: row.PerFecIng,
+    PerSexCod: row.PerSexCod,
   };
 }
 
@@ -337,6 +406,32 @@ export function createPersonalStructure({
           colspan: 12,
         },
         {
+          type: "text",
+          name: "PerEmail",
+          label: "Correo electrónico",
+          placeholder: "nombre@dominio.pe",
+          maxLength: MAX_EMAIL,
+          inputMode: "email",
+          colspan: 12,
+        },
+        {
+          type: "text",
+          name: "PerTel",
+          label: "Teléfono",
+          placeholder: "9 dígitos, inicia con 9",
+          maxLength: 9,
+          inputMode: "numeric",
+          colspan: 12,
+        },
+        {
+          type: "calendar",
+          name: "PerFecIng",
+          label: "Fecha de Ingreso",
+          placeholder: "Seleccionar fecha de ingreso",
+          maxDate: todayLocal,
+          colspan: 12,
+        },
+        {
           type: "async_combobox",
           name: "PerPaiCod",
           label: "País",
@@ -367,6 +462,17 @@ export function createPersonalStructure({
           resolveLabel: bindings.car.resolveLabel,
           valueType: "number",
           emptyMessage: "Sin cargos activos",
+          colspan: 12,
+        },
+        {
+          type: "async_combobox",
+          name: "PerSexCod",
+          label: "Sexo",
+          placeholder: "Seleccionar sexo",
+          asyncSource: bindings.sex.asyncSource,
+          resolveLabel: bindings.sex.resolveLabel,
+          valueType: "number",
+          emptyMessage: "Sin sexos activos",
           colspan: 12,
         },
       ],
